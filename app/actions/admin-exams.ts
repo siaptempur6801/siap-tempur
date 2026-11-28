@@ -159,9 +159,11 @@ export async function saveAdminExamAction(form: FormData) {
   let actorId = ''
   const existingId = nullableText(form, 'id')
   let savedId = existingId
+  let tokenCost = 0
   try {
     const authorization = await requireExamManager()
     actorId = authorization.userId
+    tokenCost = numberValue(form, 'token_cost', 0)
     const examTypeCode = text(form, 'exam_type_code').toUpperCase()
     const title = text(form, 'title')
     const requestedSlug = text(form, 'slug')
@@ -202,7 +204,7 @@ export async function saveAdminExamAction(form: FormData) {
         resultVisibility: text(form, 'result_visibility') || 'instant',
         accessType: text(form, 'access_type') || 'FREE',
         status: text(form, 'status') || 'draft',
-        tokenCost: numberValue(form, 'token_cost', 0),
+        tokenCost,
         actorId: authorization.userId,
       })
       savedId = saved.exam_id
@@ -218,7 +220,7 @@ export async function saveAdminExamAction(form: FormData) {
         resultVisibility: text(form, 'result_visibility') || 'instant',
         accessType: text(form, 'access_type') || 'FREE',
         status: text(form, 'status') || 'draft',
-        tokenCost: numberValue(form, 'token_cost', 0),
+        tokenCost,
         startsAt: null,
         endsAt: null,
         actorId: authorization.userId,
@@ -238,7 +240,7 @@ export async function saveAdminExamAction(form: FormData) {
       after: {
         exam_type_code: text(form, 'exam_type_code').toUpperCase(),
         status: text(form, 'status') || 'draft',
-        token_cost: numberValue(form, 'token_cost', 0),
+        token_cost: tokenCost,
       },
     },
     failure,
@@ -283,18 +285,26 @@ export async function saveAdminExamSectionAction(form: FormData) {
   let actorId = ''
   const sectionId = nullableText(form, 'id')
   const examId = text(form, 'exam_id')
+  let sortOrder = 0
+  let questionCount: number | null = null
+  let durationSeconds: number | null = null
+  let passingScore: number | null = null
   try {
     const authorization = await requireExamManager()
     actorId = authorization.userId
+    sortOrder = numberValue(form, 'sort_order', 0)
+    questionCount = nullableNumber(form, 'question_count')
+    durationSeconds = nullableNumber(form, 'duration_seconds')
+    passingScore = nullableNumber(form, 'passing_score')
     await adminExamManagementService.saveExamSection({
       id: sectionId,
       examId,
       subjectCode: nullableText(form, 'subject_code'),
       title: text(form, 'title'),
-      sortOrder: numberValue(form, 'sort_order', 0),
-      questionCount: nullableNumber(form, 'question_count'),
-      durationSeconds: nullableNumber(form, 'duration_seconds'),
-      passingScore: nullableNumber(form, 'passing_score'),
+      sortOrder,
+      questionCount,
+      durationSeconds,
+      passingScore,
       context,
     })
   } catch (error) {
@@ -310,10 +320,10 @@ export async function saveAdminExamSectionAction(form: FormData) {
       after: {
         subject_code: nullableText(form, 'subject_code'),
         title: text(form, 'title'),
-        sort_order: numberValue(form, 'sort_order', 0),
-        question_count: nullableNumber(form, 'question_count'),
-        duration_seconds: nullableNumber(form, 'duration_seconds'),
-        passing_score: nullableNumber(form, 'passing_score'),
+        sort_order: sortOrder,
+        question_count: questionCount,
+        duration_seconds: durationSeconds,
+        passing_score: passingScore,
       },
     },
     failure,

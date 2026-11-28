@@ -1,4 +1,4 @@
-import { createAdminClient, createV2AdminClient } from '@/lib/utils/supabase/server'
+import { createAdminClient, createClient, createV2AdminClient } from '@/lib/utils/supabase/server'
 import type { Json, TablesUpdate } from '@/types/database.types'
 import type { AttemptQuestionSeed } from '@/src/repositories/exam.repository'
 
@@ -691,6 +691,62 @@ class AttemptRepository {
       })
       .eq('id', input.attemptId)
     if (error) throw error
+  }
+
+  async getAttemptDistributionContext(attemptId: string, fallbackExamId: string) {
+    const supabase = await createClient()
+    const { data: attemptRow } = await supabase
+      .from('exam_attempts')
+      .select('source, assignment_id, metadata, exam_id')
+      .eq('id', attemptId)
+      .maybeSingle()
+
+    const typedAttempt = (attemptRow ?? null) as {
+      source?: string | null
+      assignment_id?: string | null
+      metadata?: Json | null
+      exam_id?: string | null
+    } | null
+
+    const examId = typedAttempt?.exam_id ?? fallbackExamId
+    const { data: examRow } = await supabase
+      .from('exams')
+      .select('exam_type_id')
+      .eq('id', examId)
+      .maybeSingle()
+
+    const examTypeId = (examRow as { exam_type_id?: string | null } | null)?.exam_type_id ?? null
+    const { data: examTypeRow } = examTypeId
+      ? await supabase.from('exam_types').select('code').eq('id', examTypeId).maybeSingle()
+      : { data: null }
+
+    const rawMetadata = typedAttempt?.metadata
+    const metadata =
+      rawMetadata && !Array.isArray(rawMetadata) && typeof rawMetadata === 'object'
+        ? (rawMetadata as Record<string, Json | undefined>)
+        : null
+    const metadataAccessContext =
+      typeof metadata?.accessContext === 'string' ? metadata.accessContext.toLowerCase() : null
+    const metadataEventId = typeof metadata?.eventId === 'string' ? metadata.eventId : null
+    const metadataPracticeKind =
+      typeof metadata?.practiceKind === 'string' ? metadata.practiceKind : null
+
+    const accessContext =
+      typedAttempt?.assignment_id ||
+      String(typedAttempt?.source ?? '').toLowerCase() === 'organization' ||
+      metadataAccessContext === 'organization'
+        ? 'organization'
+        : metadataEventId || metadataAccessContext === 'event'
+          ? 'event'
+          : typedAttempt
+            ? 'direct'
+            : null
+
+    const examTypeCode = String(
+      (examTypeRow as { code?: string | null } | null)?.code ?? '',
+    ).toUpperCase()
+
+    return { accessContext, examTypeCode, metadataPracticeKind }
   }
 }
 

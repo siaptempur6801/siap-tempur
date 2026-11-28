@@ -1,7 +1,6 @@
 'use server'
 
 import { validateCsrf } from '@/lib/csrf'
-import { env } from '@/lib/env'
 import { logger } from '@/lib/logger'
 import { EXAM_ACTION_RATE_LIMITED_MESSAGE, isExamActionRateLimited } from '@/lib/server-rate-limit'
 import { getAuthUserIdVerified } from '@/lib/utils/supabase/server'
@@ -38,10 +37,6 @@ export async function reviewTkaRemedialItem(input: {
     await validateCsrf()
   } catch {
     return { error: 'Invalid request' }
-  }
-
-  if (env.appEnvironment() === 'production') {
-    return { error: 'Remedial otomatis belum tersedia di production.' }
   }
 
   const optionIds = Array.from(new Set(input.optionIds))

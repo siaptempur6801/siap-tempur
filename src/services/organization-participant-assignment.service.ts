@@ -38,6 +38,37 @@ function activeStatus(value: unknown) {
   return ['active', 'registered'].includes(lower(value))
 }
 
+export function resolveEffectiveAssignmentWindow(input: {
+  batchStartsAt: string | null
+  batchEndsAt: string | null
+  assignmentStartsAt: string | null
+  assignmentDueAt: string | null
+}) {
+  const startCandidates = [input.batchStartsAt, input.assignmentStartsAt]
+    .filter((value): value is string => Boolean(value))
+    .map((value) => ({ raw: value, ms: Date.parse(value) }))
+    .filter((item) => Number.isFinite(item.ms))
+  const endCandidates = [input.batchEndsAt, input.assignmentDueAt]
+    .filter((value): value is string => Boolean(value))
+    .map((value) => ({ raw: value, ms: Date.parse(value) }))
+    .filter((item) => Number.isFinite(item.ms))
+
+  const startsAt =
+    startCandidates.length > 0
+      ? startCandidates.reduce((latest, candidate) =>
+          candidate.ms > latest.ms ? candidate : latest,
+        ).raw
+      : null
+  const dueAt =
+    endCandidates.length > 0
+      ? endCandidates.reduce((earliest, candidate) =>
+          candidate.ms < earliest.ms ? candidate : earliest,
+        ).raw
+      : null
+
+  return { startsAt, dueAt }
+}
+
 class OrganizationParticipantAssignmentService {
   async listForParticipant(userId: string): Promise<ParticipantAssignment[]> {
     const db = await createAdminClient()
@@ -132,8 +163,12 @@ class OrganizationParticipantAssignmentService {
       const assessment = catalogById.get(str(assignment.exam_id))
       if (!participant || !batch || !organization || !exam) return []
 
-      const startsAt = nullable(assignment.starts_at) ?? nullable(batch.starts_at)
-      const dueAt = nullable(assignment.due_at) ?? nullable(batch.ends_at)
+      const { startsAt, dueAt } = resolveEffectiveAssignmentWindow({
+        batchStartsAt: nullable(batch.starts_at),
+        batchEndsAt: nullable(batch.ends_at),
+        assignmentStartsAt: nullable(assignment.starts_at),
+        assignmentDueAt: nullable(assignment.due_at),
+      })
       const attempt = attemptByAssignment.get(id)
       const attemptStatus = lower(attempt?.status)
       const starts = startsAt ? Date.parse(startsAt) : null

@@ -211,6 +211,7 @@ async function reconcilePendingPayments(): Promise<ReconcileSummary> {
         summary.expired += 1
       } else {
         summary.pending += 1
+        await markPaymentChecked(admin, orderId)
       }
     } catch (error) {
       logger.error('Payment reconcile order check failed', error, { orderId })
@@ -253,7 +254,7 @@ async function reconcileRecentPaidOrders(): Promise<RefundSummary> {
     .from('payments')
     .select('order_id')
     .eq('provider', 'midtrans')
-    .in('status', ['capture', 'settlement'])
+    .in('status', ['capture', 'settlement', 'partial_refund', 'partial_chargeback'])
     .gte('paid_at', new Date(Date.now() - REFUND_WINDOW_MS).toISOString())
     .order('updated_at', { ascending: true })
     .limit(REFUND_BATCH_SIZE)

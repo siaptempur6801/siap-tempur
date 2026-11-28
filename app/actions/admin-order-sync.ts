@@ -47,7 +47,7 @@ export async function syncAdminOrderAction(form: FormData) {
     const status = order ? String(order.status).toLowerCase() : ''
     if (!order) {
       result = 'not_syncable'
-    } else if (status === 'paid') {
+    } else if (['paid', 'partial_refund_review', 'partial_chargeback_review'].includes(status)) {
       const refreshed = await paymentService.refreshPaidOrder(orderId)
       providerStatus = refreshed.status
       result = refreshed.reversed ? 'reversed' : 'unchanged'

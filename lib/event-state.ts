@@ -53,6 +53,33 @@ export const SUCCESS_PAYMENT = new Set(['capture', 'settlement'])
 /** Status registrasi yang menandakan partisipasi sudah tuntas. */
 const COMPLETED = 'completed'
 
+function hasActiveParticipant(event: EventStateInput): boolean {
+  return Boolean(event.participant_id && event.participant_status?.toLowerCase() !== 'cancelled')
+}
+
+export function canClaimEventCertificate(
+  event: EventStateInput & {
+    certificate_enabled: boolean
+    certificate_released_at: string | null
+    certificate_number: string | null
+  },
+  effectiveStatus: EventDisplayStatus,
+): boolean {
+  if (
+    effectiveStatus !== 'closed' ||
+    !event.certificate_enabled ||
+    !event.certificate_released_at
+  ) {
+    return false
+  }
+  if (!hasActiveParticipant(event)) return false
+  const completed =
+    event.participant_status?.toLowerCase() === COMPLETED ||
+    event.event_session_status?.toLowerCase() === COMPLETED ||
+    event.test_session_status?.toLowerCase() === COMPLETED
+  return Boolean(event.certificate_number || completed)
+}
+
 /**
  * Apakah partisipasi peserta di event ini sudah selesai?
  *
@@ -68,7 +95,7 @@ export function isEventDone(event: EventStateInput, now: number): boolean {
     event.test_session_status === COMPLETED ||
     event.event_session_status === COMPLETED ||
     event.participant_status === COMPLETED ||
-    (event.participant_id && eventEnded),
+    (hasActiveParticipant(event) && eventEnded),
   )
 }
 
@@ -106,7 +133,7 @@ export function getEventState(event: EventStateInput, now: number): EventState {
   }
 
   // Registrasi adalah sumber kebenaran akses event.
-  if (event.participant_id) {
+  if (hasActiveParticipant(event)) {
     if (canStart) return { label: 'Mulai Tryout', action: 'start', step: 2 }
     if (canUseScheduleWindow && now > latestStartAt) {
       return { label: 'Waktu Masuk Ditutup', action: 'disabled', step: 1 }
@@ -125,7 +152,11 @@ export function getEventState(event: EventStateInput, now: number): EventState {
     }
   }
 
-  if (!event.participant_id) return { label: 'Daftar Sekarang', action: 'register', step: 0 }
+  if (event.is_paid && event.price <= 0) {
+    return { label: 'Tiket Tidak Tersedia', action: 'disabled', step: 0 }
+  }
+
+  if (!hasActiveParticipant(event)) return { label: 'Daftar Sekarang', action: 'register', step: 0 }
   if (canStart) return { label: 'Mulai Tryout', action: 'start', step: 2 }
   if (canUseScheduleWindow && now > latestStartAt) {
     return { label: 'Waktu Masuk Ditutup', action: 'disabled', step: 1 }

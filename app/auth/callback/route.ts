@@ -7,6 +7,15 @@ function sanitizeNext(rawNext: string | null) {
   return resolvePostLoginRedirect(rawNext)
 }
 
+export function serializeInlineJs(value: unknown) {
+  return JSON.stringify(value)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029')
+}
+
 function toErrorRedirect(origin: string, message: string) {
   return NextResponse.redirect(
     `${origin}/auth/auth-code-error?message=${encodeURIComponent(message)}`,
@@ -99,7 +108,7 @@ function renderCallbackShell(request: NextRequest) {
       const searchParams = new URLSearchParams(window.location.search);
 
       const redirectToError = (message) => {
-        const target = new URL('/auth/auth-code-error', ${JSON.stringify(origin)});
+        const target = new URL('/auth/auth-code-error', ${serializeInlineJs(origin)});
         target.searchParams.set('message', message);
         window.location.replace(target.toString());
       };
@@ -122,7 +131,7 @@ function renderCallbackShell(request: NextRequest) {
             body: JSON.stringify({
               access_token: accessToken,
               refresh_token: refreshToken,
-              next: ${JSON.stringify(next)}
+              next: ${serializeInlineJs(next)}
             }),
           })
             .then(async (response) => {

@@ -29,7 +29,7 @@ export async function registerTryoutEvent(eventId: string, _eventCode?: string) 
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) redirect('/login?next=/cpns/dashboard/event')
+  if (!user) redirect('/login?returnTo=%2Fcpns%2Fdashboard%2Fevent')
   if (await isExamActionRateLimited(user.id, 'event_register')) {
     return { success: false, message: EXAM_ACTION_RATE_LIMITED_MESSAGE }
   }
@@ -43,12 +43,17 @@ export async function registerTryoutEvent(eventId: string, _eventCode?: string) 
       const admin = await createV2AdminClient()
       const { data: registration, error } = await admin
         .from('event_registrations')
-        .select('id')
+        .select('id, status')
         .eq('event_id', eventId)
         .eq('user_id', user.id)
         .maybeSingle()
       if (error) throw error
-      if (!registration) {
+      const hasActiveRegistration = Boolean(
+        registration &&
+        String((registration as { status?: string | null }).status ?? '').toLowerCase() !==
+          'cancelled',
+      )
+      if (!hasActiveRegistration) {
         return {
           success: false,
           message: paidOffer
@@ -84,7 +89,7 @@ export async function startTryoutEvent(eventId: string) {
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) redirect('/login?next=/cpns/dashboard/event')
+  if (!user) redirect('/login?returnTo=%2Fcpns%2Fdashboard%2Fevent')
   if (await isExamActionRateLimited(user.id, 'attempt_start')) {
     return { success: false, message: EXAM_ACTION_RATE_LIMITED_MESSAGE }
   }

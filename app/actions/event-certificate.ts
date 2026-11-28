@@ -45,7 +45,7 @@ export async function claimEventCertificate(
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) redirect('/login?next=/cpns/dashboard/event')
+  if (!user) redirect('/login?returnTo=%2Fcpns%2Fdashboard%2Fevent')
   if (await isExamActionRateLimited(user.id, 'certificate_claim')) {
     return { success: false, message: EXAM_ACTION_RATE_LIMITED_MESSAGE }
   }
@@ -88,10 +88,11 @@ export async function claimEventCertificate(
 
   const eventRow = event as EventRow | null
   const registrationRow = registration as RegistrationRow | null
+  const registrationStatus = String(registrationRow?.status ?? '').toLowerCase()
   if (eventError || !eventRow) return { success: false, message: 'Event tidak ditemukan.' }
   if (!eventIsFinished(eventRow))
     return { success: false, message: 'Sertifikat tersedia setelah event selesai.' }
-  if (registrationError || String(registrationRow?.status).toLowerCase() !== 'completed') {
+  if (registrationError || !registrationRow || registrationStatus === 'cancelled') {
     return {
       success: false,
       message: 'Sertifikat hanya tersedia untuk peserta yang sudah menyelesaikan event.',
@@ -124,8 +125,21 @@ export async function claimEventCertificate(
 
   const rankingRow = ranking as RankingRow | null
   const templateRow = template as TemplateRow | null
+  if (!rankingRow && registrationStatus !== 'completed') {
+    return {
+      success: false,
+      message: 'Sertifikat hanya tersedia untuk peserta yang sudah menyelesaikan event.',
+    }
+  }
   if (rankingError || !rankingRow)
     return { success: false, message: 'Data hasil event belum lengkap.' }
+  if (registrationStatus !== 'completed') {
+    await admin
+      .from('event_registrations')
+      .update({ status: 'completed' })
+      .eq('id', registrationRow.id)
+      .neq('status', 'cancelled')
+  }
   if (templateError || !templateRow)
     return { success: false, message: 'Template sertifikat belum tersedia.' }
 

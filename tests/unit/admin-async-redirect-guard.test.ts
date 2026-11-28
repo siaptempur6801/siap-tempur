@@ -43,6 +43,8 @@ const ACTION_FILES = [
   'app/actions/admin-organization-exam.ts',
   'app/actions/admin-participant-import.ts',
   'app/actions/articles.ts',
+  'app/actions/content-review.ts',
+  'app/actions/content-review-batch.ts',
 ]
 
 /** Memotong komentar agar contoh di dokumentasi tidak ikut diperiksa. */

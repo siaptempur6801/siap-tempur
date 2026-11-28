@@ -367,11 +367,17 @@ export default function CommercePackagesClient({
                       {rupiah(pkg.price)}
                     </p>
                     <p className="mt-0.5 text-xs font-medium text-slate-600">
-                      {pkg.tokenGrant} token · sekitar{' '}
-                      <b className="font-semibold text-foreground">
-                        {rupiah(Math.round(pkg.price / pkg.tokenGrant))}
-                      </b>
-                      /token
+                      {pkg.tokenGrant > 0 ? (
+                        <>
+                          {pkg.tokenGrant} token · sekitar{' '}
+                          <b className="font-semibold text-foreground">
+                            {rupiah(Math.round(pkg.price / pkg.tokenGrant))}
+                          </b>
+                          /token
+                        </>
+                      ) : (
+                        'Paket akses belajar'
+                      )}
                     </p>
                   </div>
 

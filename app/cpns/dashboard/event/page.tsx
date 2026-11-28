@@ -13,7 +13,7 @@ export default async function UserEventPage() {
     data: { user },
   } = await supabase.auth.getUser()
 
-  if (!user) redirect('/login?next=/cpns/dashboard/event')
+  if (!user) redirect('/login?returnTo=%2Fcpns%2Fdashboard%2Fevent')
 
   const events = await eventCommerceService.getUserEventPageData(user.id).catch(() => null)
   if (!events) {

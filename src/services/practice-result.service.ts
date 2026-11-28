@@ -92,6 +92,7 @@ export type PracticeResultView = {
   passed: boolean | null
   startedAt: string | null
   submittedAt: string | null
+  durationUsedSeconds?: number | null
   practiceKind: string | null
   accessContext: string | null
   knowledgeNode: string | null
@@ -101,6 +102,51 @@ export type PracticeResultView = {
   subjectResults: SubjectResultView[]
   answers: Answer[]
   reviewItems: UniversalReviewItem[]
+}
+
+function readSnapshotString(source: Record<string, unknown>, ...keys: string[]) {
+  for (const key of keys) {
+    const value = source[key]
+    if (typeof value === 'string') return value
+  }
+  return null
+}
+
+function readSnapshotNumber(source: Record<string, unknown>, ...keys: string[]) {
+  for (const key of keys) {
+    const value = source[key]
+    if (typeof value === 'number' && Number.isFinite(value)) return value
+  }
+  return null
+}
+
+export function readFrozenReviewOptions(snapshotValue: Json): UniversalReviewOption[] {
+  const snapshot = asObject(snapshotValue)
+  const raw = snapshot?.options
+  if (!Array.isArray(raw) || raw.length === 0) return []
+
+  const parsed: UniversalReviewOption[] = []
+  for (const value of raw) {
+    if (!value || Array.isArray(value) || typeof value !== 'object') return []
+    const option = value as Record<string, unknown>
+    const id = readSnapshotString(option, 'id')
+    const content = readSnapshotString(option, 'content')
+    if (!id || content === null) return []
+    const hasCorrectKey = 'isCorrect' in option || 'is_correct' in option
+    if (!hasCorrectKey) return []
+    const isCorrect = 'isCorrect' in option ? option.isCorrect === true : option.is_correct === true
+    parsed.push({
+      id,
+      key: readSnapshotString(option, 'key', 'option_key') ?? '',
+      content,
+      imageUrl: readSnapshotString(option, 'imageUrl', 'image_url'),
+      isCorrect,
+      score: readSnapshotNumber(option, 'score') ?? 0,
+      responseGroup: readSnapshotString(option, 'responseGroup', 'response_group'),
+      responseGroupOrder: readSnapshotNumber(option, 'responseGroupOrder', 'response_group_order'),
+    })
+  }
+  return parsed
 }
 
 function asObject(value: Json | undefined): JsonObject | null {
@@ -141,6 +187,21 @@ class PracticeResultService {
     const admin = await createV2AdminClient()
     const extensionAdmin = await createAdminClient()
     const questionIds = bundle.questions.map((question) => question.question_id)
+    const frozenOptionsByAttemptQuestion = new Map(
+      bundle.questions.map((question) => [
+        question.id,
+        readFrozenReviewOptions(question.question_snapshot),
+      ]),
+    )
+    const fallbackQuestionIds = Array.from(
+      new Set(
+        bundle.questions
+          .filter(
+            (question) => (frozenOptionsByAttemptQuestion.get(question.id)?.length ?? 0) === 0,
+          )
+          .map((question) => question.question_id),
+      ),
+    )
     const subjectIds = Array.from(
       new Set(
         bundle.questions.flatMap((question) => {
@@ -152,13 +213,13 @@ class PracticeResultService {
 
     const [optionResponse, explanationResponse, scoreResponse, subjectResponse, answerOptionRows] =
       await Promise.all([
-        questionIds.length > 0
+        fallbackQuestionIds.length > 0
           ? extensionAdmin
               .from('question_options')
               .select(
                 'id, question_id, option_key, content, is_correct, score, sort_order, image_url, response_group, response_group_order',
               )
-              .in('question_id', questionIds)
+              .in('question_id', fallbackQuestionIds)
               .order('sort_order', { ascending: true })
           : Promise.resolve({ data: [], error: null }),
         questionIds.length > 0
@@ -231,7 +292,9 @@ class PracticeResultService {
       const subjectId = readString(snapshot, 'subjectId') ?? ''
       const subjectCode =
         subjectCodes.get(subjectId) ?? readString(metadata, 'subjectCode') ?? programCode
-      const rawOptions = optionsByQuestion.get(attemptQuestion.question_id) ?? []
+      const frozenOptions = frozenOptionsByAttemptQuestion.get(attemptQuestion.id) ?? []
+      const rawOptions =
+        frozenOptions.length > 0 ? [] : (optionsByQuestion.get(attemptQuestion.question_id) ?? [])
       const answer = answerByAttemptQuestion.get(attemptQuestion.id)
       const selectedOptionIds = answer
         ? answer.selected_option_id
@@ -254,16 +317,19 @@ class PracticeResultService {
         stem: readString(snapshot, 'stem') ?? '',
         responseType: readString(snapshot, 'questionType') ?? 'single_choice',
         stimulus: readStimulus(snapshot),
-        options: rawOptions.map((option) => ({
-          id: option.id,
-          key: option.option_key,
-          content: option.content,
-          imageUrl: option.image_url,
-          isCorrect: option.is_correct === true,
-          score: option.score ?? 0,
-          responseGroup: option.response_group,
-          responseGroupOrder: option.response_group_order,
-        })),
+        options:
+          frozenOptions.length > 0
+            ? frozenOptions
+            : rawOptions.map((option) => ({
+                id: option.id,
+                key: option.option_key,
+                content: option.content,
+                imageUrl: option.image_url,
+                isCorrect: option.is_correct === true,
+                score: option.score ?? 0,
+                responseGroup: option.response_group,
+                responseGroupOrder: option.response_group_order,
+              })),
         selectedOptionIds,
         isCorrect: answer?.is_correct ?? null,
         scoreAwarded: answer?.score_awarded ?? 0,
@@ -334,6 +400,7 @@ class PracticeResultService {
       passed: bundle.attempt.passed,
       startedAt: bundle.attempt.started_at,
       submittedAt: bundle.attempt.submitted_at,
+      durationUsedSeconds: bundle.attempt.duration_used_seconds ?? null,
       practiceKind: readString(metadata, 'practiceKind'),
       accessContext: readString(metadata, 'accessContext'),
       knowledgeNode,

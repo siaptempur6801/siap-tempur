@@ -107,7 +107,7 @@ function workspaceUrl(
   return `/admin/content/review?${params.toString()}`
 }
 
-async function finish(
+function finish(
   context: ProgramTrackContext,
   questionId: string | null,
   ok: string,
@@ -203,7 +203,7 @@ export async function saveContentDraftAction(form: FormData) {
   } catch (error) {
     failure = error
   }
-  await finish(context, savedId, 'Draft soal tersimpan.', failure, form)
+  finish(context, savedId, 'Draft soal tersimpan.', failure, form)
 }
 
 export async function submitContentQuestionAction(form: FormData) {
@@ -223,7 +223,7 @@ export async function submitContentQuestionAction(form: FormData) {
   } catch (error) {
     failure = error
   }
-  await finish(context, questionId, 'Soal dikirim ke Editorial Review.', failure, form)
+  finish(context, questionId, 'Soal dikirim ke Editorial Review.', failure, form)
 }
 
 export async function assignContentReviewerAction(form: FormData) {
@@ -258,7 +258,7 @@ export async function assignContentReviewerAction(form: FormData) {
   } catch (error) {
     failure = error
   }
-  await finish(context, questionId, 'Reviewer berhasil ditugaskan.', failure, form)
+  finish(context, questionId, 'Reviewer berhasil ditugaskan.', failure, form)
 }
 
 export async function decideContentReviewAction(form: FormData) {
@@ -284,7 +284,7 @@ export async function decideContentReviewAction(form: FormData) {
   } catch (error) {
     failure = error
   }
-  await finish(context, questionId, 'Keputusan review tersimpan.', failure, form)
+  finish(context, questionId, 'Keputusan review tersimpan.', failure, form)
 }
 
 export async function publishContentQuestionAction(form: FormData) {
@@ -300,5 +300,5 @@ export async function publishContentQuestionAction(form: FormData) {
   } catch (error) {
     failure = error
   }
-  await finish(context, questionId, 'Soal berhasil dipublish.', failure, form)
+  finish(context, questionId, 'Soal berhasil dipublish.', failure, form)
 }

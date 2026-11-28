@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
-import { createV2Client, createV2AdminClient } from '@/lib/utils/supabase/server'
+import { createV2Client } from '@/lib/utils/supabase/server'
 import { validateCsrf } from '@/lib/csrf'
 import { logger } from '@/lib/logger'
 import { env } from '@/lib/env'
@@ -189,8 +189,13 @@ export async function updatePassword(formData: FormData) {
   const { error } = await supabase.auth.updateUser({ password })
   if (error) return { error: error.message }
 
-  const admin = await createV2AdminClient()
-  await admin.auth.admin.signOut(user.id, 'others').catch(() => undefined)
+  const { error: signOutError } = await supabase.auth.signOut({ scope: 'others' })
+  if (signOutError) {
+    logger.warn('Failed to revoke other sessions after password update', {
+      userId: user.id,
+      error: signOutError.message,
+    })
+  }
   revalidatePath('/cpns/dashboard/profile')
   return { success: true }
 }

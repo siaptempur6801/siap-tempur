@@ -195,11 +195,21 @@ export async function expireTransaction(orderId: string) {
     },
   )
 
-  if (response.status === 404) return false
+  const result = (await response.json().catch(() => null)) as Record<string, unknown> | null
+
+  if (response.status === 404 || String(result?.status_code ?? '') === '404') return false
 
   if (!response.ok) {
     throw new Error(`Midtrans expire request failed for ${orderId}: ${response.status}`)
   }
 
-  return true
+  const statusCode = String(result?.status_code ?? '')
+  const txStatus = String(result?.transaction_status ?? '').toLowerCase()
+  if (statusCode === '200' || statusCode === '407' || txStatus === 'expire') {
+    return true
+  }
+
+  throw new Error(
+    `Midtrans expire rejected for ${orderId}: ${statusCode || 'unknown'} ${String(result?.status_message ?? '')}`.trim(),
+  )
 }

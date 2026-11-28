@@ -223,18 +223,21 @@ export async function saveProductAction(form: FormData) {
   const requestedId = nullableText(form, 'id')
   let savedId = requestedId
   let actorId = ''
-  const submittedPrice = nullableNumber(form, 'price')
-  const currentPrice = nullableNumber(form, 'current_price')
-  const price =
-    requestedId &&
-    submittedPrice !== null &&
-    currentPrice !== null &&
-    submittedPrice === currentPrice
-      ? null
-      : submittedPrice
+  let price: number | null = null
+  let tokenGrant: number | null = null
   try {
     const authorization = await actor(PERMISSIONS.PRODUCT_MANAGE)
     actorId = authorization.userId
+    const submittedPrice = nullableNumber(form, 'price')
+    const currentPrice = nullableNumber(form, 'current_price')
+    price =
+      requestedId &&
+      submittedPrice !== null &&
+      currentPrice !== null &&
+      submittedPrice === currentPrice
+        ? null
+        : submittedPrice
+    tokenGrant = nullableNumber(form, 'token_grant')
     savedId = await adminProductService.saveProduct({
       id: requestedId,
       code: text(form, 'code'),
@@ -245,7 +248,7 @@ export async function saveProductAction(form: FormData) {
       status: text(form, 'status') || 'draft',
       price,
       currency: text(form, 'currency') || 'IDR',
-      tokenGrant: nullableNumber(form, 'token_grant'),
+      tokenGrant,
       context,
     })
   } catch (error) {
@@ -263,7 +266,7 @@ export async function saveProductAction(form: FormData) {
         status: text(form, 'status') || 'draft',
         price,
         currency: text(form, 'currency') || 'IDR',
-        token_grant: nullableNumber(form, 'token_grant'),
+        token_grant: tokenGrant,
       },
     },
     failure,
@@ -638,9 +641,11 @@ export async function saveExamAction(form: FormData) {
   const requestedId = nullableText(form, 'id')
   let savedId = requestedId
   let actorId = ''
+  let tokenCost = 0
   try {
     const authorization = await actor(PERMISSIONS.EXAM_MANAGE)
     actorId = authorization.userId
+    tokenCost = numberValue(form, 'token_cost', 0)
     savedId = await adminExamManagementService.saveExam({
       id: requestedId,
       examTypeCode: text(form, 'exam_type_code'),
@@ -652,7 +657,7 @@ export async function saveExamAction(form: FormData) {
       resultVisibility: text(form, 'result_visibility') || 'instant',
       accessType: text(form, 'access_type') || 'FREE',
       status: text(form, 'status') || 'draft',
-      tokenCost: numberValue(form, 'token_cost', 0),
+      tokenCost,
       startsAt: jakartaIso(form, 'starts_at'),
       endsAt: jakartaIso(form, 'ends_at'),
       actorId: authorization.userId,
@@ -671,7 +676,7 @@ export async function saveExamAction(form: FormData) {
       after: {
         exam_type_code: text(form, 'exam_type_code'),
         status: text(form, 'status') || 'draft',
-        token_cost: numberValue(form, 'token_cost', 0),
+        token_cost: tokenCost,
       },
     },
     failure,
@@ -710,18 +715,22 @@ export async function saveExamSectionAction(form: FormData) {
   const examId = text(form, 'exam_id')
   const sectionId = nullableText(form, 'id')
   let actorId = ''
+  let questionCount: number | null = null
+  let passingScore: number | null = null
   try {
     const authorization = await actor(PERMISSIONS.EXAM_MANAGE)
     actorId = authorization.userId
+    questionCount = nullableNumber(form, 'question_count')
+    passingScore = nullableNumber(form, 'passing_score')
     await adminExamManagementService.saveExamSection({
       id: sectionId,
       examId,
       subjectCode: nullableText(form, 'subject_code'),
       title: text(form, 'title'),
       sortOrder: numberValue(form, 'sort_order', 0),
-      questionCount: nullableNumber(form, 'question_count'),
+      questionCount,
       durationSeconds: nullableNumber(form, 'duration_seconds'),
-      passingScore: nullableNumber(form, 'passing_score'),
+      passingScore,
       context,
     })
   } catch (error) {
@@ -735,8 +744,8 @@ export async function saveExamSectionAction(form: FormData) {
       entityId: examId,
       label: text(form, 'title'),
       after: {
-        question_count: nullableNumber(form, 'question_count'),
-        passing_score: nullableNumber(form, 'passing_score'),
+        question_count: questionCount,
+        passing_score: passingScore,
       },
     },
     failure,

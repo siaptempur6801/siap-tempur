@@ -194,6 +194,7 @@ class TkaProgressDashboardService {
       recentAttempts = (attemptRows ?? []).flatMap((row) => {
         const exam = examById.get(String(row.exam_id))
         if (!exam) return []
+        const isDiagnostic = String(exam.slug) === 'tka-smp-diagnostic-awal'
         return [
           {
             attemptId: String(row.id),
@@ -203,7 +204,9 @@ class TkaProgressDashboardService {
             totalScore: nullableNumber(row.total_score),
             submittedAt: row.submitted_at ? String(row.submitted_at) : null,
             updatedAt: String(row.updated_at),
-            href: `/tka/smp/tryout/${String(row.id)}/result`,
+            href: isDiagnostic
+              ? `/tka/smp/diagnostic/${String(row.id)}/result`
+              : `/tka/smp/tryout/${String(row.id)}/result`,
           },
         ]
       })

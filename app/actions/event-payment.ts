@@ -28,7 +28,7 @@ export async function createEventPaymentTransaction(
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) redirect('/login?next=/cpns/dashboard/event')
+  if (!user) redirect('/login?returnTo=%2Fcpns%2Fdashboard%2Fevent')
 
   try {
     const offer = await commerceService.getEventOffer(eventId)
@@ -42,12 +42,17 @@ export async function createEventPaymentTransaction(
     const admin = await createV2AdminClient()
     const { data: registration, error: registrationError } = await admin
       .from('event_registrations')
-      .select('id')
+      .select('id, status')
       .eq('event_id', eventId)
       .eq('user_id', user.id)
       .maybeSingle()
     if (registrationError) throw registrationError
-    if (registration) {
+    const hasActiveRegistration = Boolean(
+      registration &&
+      String((registration as { status?: string | null }).status ?? '').toLowerCase() !==
+        'cancelled',
+    )
+    if (hasActiveRegistration) {
       return { success: false, message: 'Kamu sudah terdaftar di event ini.' }
     }
 
@@ -85,6 +90,15 @@ export async function createEventPaymentTransaction(
           orderId: existingOrder.id,
           error: error instanceof Error ? error.message : String(error),
         })
+        const synced = await paymentService
+          .syncUserOrder(user.id, String(existingOrder.id))
+          .catch(() => null)
+        if (synced?.paid) {
+          return {
+            success: false,
+            message: 'Pembayaran tagihan lama sudah berhasil. Muat ulang halaman event.',
+          }
+        }
         return {
           success: false,
           message: 'Gagal membatalkan tagihan lama. Cek status pembayaran dulu.',
@@ -137,11 +151,16 @@ export async function syncEventPaymentStatus(orderId: string): Promise<{
     const admin = await createV2AdminClient()
     const { data: registration, error } = await admin
       .from('event_registrations')
-      .select('id')
+      .select('id, status')
       .eq('user_id', user.id)
       .eq('order_id', orderId)
       .maybeSingle()
     if (error) throw error
+    const isRegistered = Boolean(
+      registration &&
+      String((registration as { status?: string | null }).status ?? '').toLowerCase() !==
+        'cancelled',
+    )
 
     if (result.paid) {
       revalidatePath('/cpns/dashboard/event')
@@ -155,11 +174,15 @@ export async function syncEventPaymentStatus(orderId: string): Promise<{
       expire: 'Pembayaran sudah kadaluarsa',
       cancel: 'Pembayaran dibatalkan',
       deny: 'Pembayaran ditolak',
+      refund: 'Pembayaran telah dikembalikan (refund)',
+      partial_refund: 'Pembayaran dalam proses pengembalian sebagian',
+      chargeback: 'Pembayaran dibatalkan (chargeback)',
+      partial_chargeback: 'Pembayaran dalam peninjauan chargeback',
     }
 
     return {
       status: result.status,
-      registered: Boolean(registration),
+      registered: isRegistered,
       message: messages[result.status] || `Status: ${result.status}`,
     }
   } catch (error) {

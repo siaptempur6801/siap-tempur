@@ -149,4 +149,40 @@ describe('pemakaian entitlement per attempt (A-09/A-16)', () => {
 
     expect(debit).not.toHaveBeenCalled()
   })
+
+  it('FREEMIUM ber-token pada kuota gratis pertama tidak memotong token', async () => {
+    const freemiumExam: ResolvedExam = {
+      ...EXAM,
+      accessType: 'FREEMIUM',
+      requiredFeatureId: 'tka.smp.mini_tryout.unlimited',
+      attemptLimit: 1,
+      tokenCost: 1,
+    }
+    mocks.entitlements = []
+    stubStart(freemiumExam)
+    const debit = vi.spyOn(walletService, 'debitForAttempt').mockResolvedValue({} as never)
+    const assertCanAfford = vi.spyOn(walletService, 'assertCanAfford')
+
+    await examAttemptService.startFullTryout({ userId: 'user-1' })
+
+    expect(assertCanAfford).not.toHaveBeenCalled()
+    expect(debit).not.toHaveBeenCalled()
+  })
+
+  it('orphan attempt dihapus saat terjadi error selain INSUFFICIENT_TOKEN_BALANCE/ENTITLEMENT_REQUIRED', async () => {
+    stubStart(EXAM)
+    vi.spyOn(attemptRepository, 'consumeEntitlementForAttempt').mockResolvedValue(false)
+    vi.spyOn(walletService, 'debitForAttempt').mockRejectedValue(
+      Object.assign(new Error('Wallet config error'), {
+        name: 'WalletDomainError',
+        code: 'WALLET_CONFIG_ERROR',
+      }),
+    )
+    const remove = vi
+      .spyOn(attemptRepository, 'deleteAttempt')
+      .mockResolvedValue(undefined as never)
+
+    await expect(examAttemptService.startFullTryout({ userId: 'user-1' })).rejects.toThrow()
+    expect(remove).toHaveBeenCalledWith('attempt-1')
+  })
 })

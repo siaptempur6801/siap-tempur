@@ -68,6 +68,7 @@ export default function UniversalPracticeSessionClient({
   const [remainingMs, setRemainingMs] = useState<number | null>(null)
   const syncStateRef = useRef(new AnswerSaveQueue<string[]>())
   const finishedRef = useRef(false)
+  const expiredHandledRef = useRef(false)
 
   const currentQuestion = questions[currentIndex] ?? null
 
@@ -227,6 +228,18 @@ export default function UniversalPracticeSessionClient({
     [finishing, flushAnswers, resultPath, router, sessionId],
   )
 
+  const handleExit = useCallback(async () => {
+    if (finishedRef.current || finishing) return
+    setFinishing(true)
+    try {
+      await flushAnswers()
+      router.push(returnPath)
+    } catch {
+      setFinishing(false)
+      toast.error('Sebagian jawaban belum tersimpan ke server. Periksa koneksi lalu coba lagi.')
+    }
+  }, [finishing, flushAnswers, returnPath, router])
+
   const confirmAndFinish = useCallback(() => {
     if (finishedRef.current || finishing) return
     const unansweredCount = Math.max(0, questions.length - answeredQuestionIds.size)
@@ -238,11 +251,15 @@ export default function UniversalPracticeSessionClient({
   }, [answeredQuestionIds.size, finishing, questions.length])
 
   useEffect(() => {
+    expiredHandledRef.current = false
     if (!endTime || finishing) return
     const tick = () => {
       const remaining = Date.parse(endTime) - Date.now()
       setRemainingMs(Math.max(0, remaining))
-      if (remaining <= 0) void finish(true)
+      if (remaining <= 0 && !expiredHandledRef.current) {
+        expiredHandledRef.current = true
+        void finish(true)
+      }
     }
     tick()
     const timer = window.setInterval(tick, 1000)
@@ -565,8 +582,9 @@ export default function UniversalPracticeSessionClient({
           </div>
           <button
             type="button"
-            onClick={() => router.push(returnPath)}
-            className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50/70 px-3.5 py-2.5 text-xs font-bold text-rose-700 shadow-2xs hover:bg-rose-100/80 transition active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+            disabled={finishing}
+            onClick={() => void handleExit()}
+            className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50/70 px-3.5 py-2.5 text-xs font-bold text-rose-700 shadow-2xs hover:bg-rose-100/80 transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
           >
             <LogOut size={16} /> Keluar & lanjut nanti
           </button>

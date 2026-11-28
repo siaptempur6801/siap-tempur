@@ -246,21 +246,30 @@ export class EventService {
     )
     if (!session) throw new EventDomainError('EVENT_SESSION_FULL', 'Kuota sesi event sudah penuh')
 
+    const registrationNumber = `EVT-${event.code}-${randomUUID().slice(0, 8).toUpperCase()}`
     try {
       const registration = await eventRepository.createRegistration({
         eventId,
         sessionId: session.id,
         userId,
-        registrationNumber: `EVT-${event.code}-${randomUUID().slice(0, 8).toUpperCase()}`,
+        registrationNumber,
       })
       return { registration, alreadyRegistered: false }
     } catch (error) {
       // The unique (event_id, user_id) constraint is the race arbiter.
-      // A simultaneous second registration returns that canonical row.
+      // A simultaneous second registration returns that canonical row, or
+      // reactivates a previously cancelled/refunded registration.
       if (!isUniqueViolation(error)) throw error
       const raced = await eventRepository.getRegistration(userId, eventId)
-      if (!raced) throw error
-      return { registration: raced, alreadyRegistered: true }
+      if (raced) return { registration: raced, alreadyRegistered: true }
+      const reactivated = await eventRepository.reactivateCancelledRegistration({
+        eventId,
+        sessionId: session.id,
+        userId,
+        registrationNumber,
+      })
+      if (reactivated) return { registration: reactivated, alreadyRegistered: false }
+      throw error
     }
   }
 

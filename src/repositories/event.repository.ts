@@ -183,6 +183,7 @@ class EventRepository {
       )
       .eq('user_id', userId)
       .in('event_id', eventIds)
+      .not('status', 'in', '(cancelled,CANCELLED)')
     if (error) throw error
     return (data ?? []) as CanonicalEventRegistrationRow[]
   }
@@ -193,6 +194,32 @@ class EventRepository {
   ): Promise<CanonicalEventRegistrationRow | null> {
     const rows = await this.listRegistrations(userId, [eventId])
     return rows[0] ?? null
+  }
+
+  async reactivateCancelledRegistration(input: {
+    eventId: string
+    sessionId: string | null
+    userId: string
+    registrationNumber: string
+  }): Promise<CanonicalEventRegistrationRow | null> {
+    const admin = await createV2AdminClient()
+    const { data, error } = await admin
+      .from('event_registrations')
+      .update({
+        session_id: input.sessionId,
+        order_id: null,
+        registration_number: input.registrationNumber,
+        status: 'registered',
+      })
+      .eq('event_id', input.eventId)
+      .eq('user_id', input.userId)
+      .in('status', ['cancelled', 'CANCELLED'])
+      .select(
+        'id, event_id, session_id, user_id, order_id, registration_number, status, created_at',
+      )
+      .maybeSingle()
+    if (error) throw error
+    return data as CanonicalEventRegistrationRow | null
   }
 
   async createRegistration(input: {

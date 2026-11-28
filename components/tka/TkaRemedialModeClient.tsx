@@ -48,6 +48,13 @@ export default function TkaRemedialModeClient({
     () => items.flatMap((item, index) => (item.status === 'pending' ? [index] : [])),
     [items],
   )
+  const categoryGroups = useMemo(
+    () =>
+      current?.responseType === 'category'
+        ? Array.from(new Set(current.options.map((option) => option.responseGroup ?? 'Kelompok')))
+        : [],
+    [current],
+  )
 
   function chooseIndex(index: number) {
     if (items[index]?.status === 'completed') return
@@ -60,6 +67,20 @@ export default function TkaRemedialModeClient({
     if (!current || feedback?.isCorrect) return
     if (current.responseType === 'single_choice') {
       setSelectedIds([id])
+      return
+    }
+    if (current.responseType === 'category') {
+      const option = current.options.find((candidate) => candidate.id === id)
+      const group = option?.responseGroup ?? null
+      const groupIds = new Set(
+        current.options
+          .filter((candidate) => (candidate.responseGroup ?? null) === group)
+          .map((candidate) => candidate.id),
+      )
+      setSelectedIds((previous) => {
+        const withoutGroup = previous.filter((value) => !groupIds.has(value))
+        return previous.includes(id) ? withoutGroup : [...withoutGroup, id]
+      })
       return
     }
     setSelectedIds((previous) =>
@@ -146,7 +167,41 @@ export default function TkaRemedialModeClient({
       ? 'Pilih satu jawaban yang paling tepat.'
       : current.responseType === 'multiple_choice'
         ? 'Pilih semua jawaban yang menurutmu benar.'
-        : 'Pasangkan pilihan sesuai kategori yang diminta.'
+        : 'Pilih satu jawaban pada setiap kelompok.'
+
+  const renderOption = (option: TkaRemedialItem['options'][number]) => {
+    const selected = selectedIds.includes(option.id)
+    return (
+      <button
+        key={option.id}
+        type="button"
+        onClick={() => toggleOption(option.id)}
+        disabled={feedback?.isCorrect === true}
+        data-selected={selected}
+        className={cn(
+          'group flex min-h-12 w-full items-start gap-3.5 rounded-xl border p-4 text-left transition-all',
+          'disabled:cursor-not-allowed disabled:opacity-75',
+          selected
+            ? 'border-amber-500 bg-amber-50/70 text-amber-950 ring-2 ring-amber-500/20'
+            : 'border-slate-200 bg-white hover:border-amber-200 hover:bg-slate-50/80 text-slate-800',
+        )}
+      >
+        <span
+          className={cn(
+            'flex h-8 w-8 min-w-8 shrink-0 items-center justify-center rounded-lg border text-xs font-black transition-colors',
+            selected
+              ? 'border-amber-500 bg-amber-400 text-slate-950'
+              : 'border-slate-200 bg-slate-100 text-slate-700 group-hover:border-slate-300',
+          )}
+        >
+          {option.key || '•'}
+        </span>
+        <span className="min-w-0 flex-1 text-sm md:text-base font-semibold leading-relaxed">
+          <MathRenderer text={option.content} />
+        </span>
+      </button>
+    )
+  }
 
   return (
     <main
@@ -307,39 +362,21 @@ export default function TkaRemedialModeClient({
               <p className="mt-3 text-xs md:text-sm font-semibold text-slate-500">{instruction}</p>
 
               <div className="mt-5 grid gap-3">
-                {current.options.map((option) => {
-                  const selected = selectedIds.includes(option.id)
-                  return (
-                    <button
-                      key={option.id}
-                      type="button"
-                      onClick={() => toggleOption(option.id)}
-                      disabled={feedback?.isCorrect === true}
-                      data-selected={selected}
-                      className={cn(
-                        'group flex min-h-12 w-full items-start gap-3.5 rounded-xl border p-4 text-left transition-all',
-                        'disabled:cursor-not-allowed disabled:opacity-75',
-                        selected
-                          ? 'border-amber-500 bg-amber-50/70 text-amber-950 ring-2 ring-amber-500/20'
-                          : 'border-slate-200 bg-white hover:border-amber-200 hover:bg-slate-50/80 text-slate-800',
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          'flex h-8 w-8 min-w-8 shrink-0 items-center justify-center rounded-lg border text-xs font-black transition-colors',
-                          selected
-                            ? 'border-amber-500 bg-amber-400 text-slate-950'
-                            : 'border-slate-200 bg-slate-100 text-slate-700 group-hover:border-slate-300',
-                        )}
+                {current.responseType === 'category'
+                  ? categoryGroups.map((group) => (
+                      <div
+                        key={group}
+                        className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/60 p-4"
                       >
-                        {option.key || '•'}
-                      </span>
-                      <span className="min-w-0 flex-1 text-sm md:text-base font-semibold leading-relaxed">
-                        <MathRenderer text={option.content} />
-                      </span>
-                    </button>
-                  )
-                })}
+                        <div className="text-xs font-black uppercase tracking-wider text-slate-600">
+                          {group}
+                        </div>
+                        {current.options
+                          .filter((option) => (option.responseGroup ?? 'Kelompok') === group)
+                          .map(renderOption)}
+                      </div>
+                    ))
+                  : current.options.map(renderOption)}
               </div>
 
               {feedback && (
@@ -391,7 +428,7 @@ export default function TkaRemedialModeClient({
                     <RotateCcw size={16} /> {feedback ? 'Periksa lagi' : 'Periksa jawaban'}
                   </button>
                 )}
-                {feedback?.isCorrect && pendingIndexes.length > 1 && (
+                {feedback?.isCorrect && pendingIndexes.length > 0 && (
                   <button
                     type="button"
                     onClick={nextPending}
