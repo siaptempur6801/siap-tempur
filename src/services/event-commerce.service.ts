@@ -11,17 +11,29 @@ class EventCommerceService {
 
     return Promise.all(
       events.map(async (event) => {
-        const offer = await commerceService.getEventOffer(event.id)
-        if (!offer || offer.price <= 0) return event
+        const ticket = await commerceService.getEventTicket(event.id)
+        if (!ticket.mapped) return event
+        if (!ticket.offer) {
+          return {
+            ...event,
+            is_paid: true,
+            price: 0,
+            payment_status: null,
+            payment_order_id: null,
+            payment_snap_token: null,
+          }
+        }
+        if (ticket.offer.price <= 0) return event
 
-        const latestOrder = await commerceService.getLatestOrderForProduct(userId, offer.id)
+        const latestOrder = await commerceService.getLatestOrderForProduct(userId, ticket.offer.id)
+        const isPendingOrder = latestOrder?.paymentStatus === 'pending'
         return {
           ...event,
           is_paid: true,
-          price: offer.price,
+          price: ticket.offer.price,
           payment_status: nullableString(latestOrder?.paymentStatus),
-          payment_order_id: nullableString(latestOrder?.id),
-          payment_snap_token: nullableString(latestOrder?.snapToken),
+          payment_order_id: isPendingOrder ? nullableString(latestOrder?.id) : null,
+          payment_snap_token: isPendingOrder ? nullableString(latestOrder?.snapToken) : null,
         }
       }),
     )

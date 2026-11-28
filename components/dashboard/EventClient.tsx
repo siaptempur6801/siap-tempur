@@ -27,7 +27,7 @@ import { registerTryoutEvent, startTryoutEvent } from '@/app/actions/event'
 import { cn } from '@/lib/utils'
 import { canViewCompletedEventLeaderboard } from '@/lib/event-access'
 import { acquireSingleFlightLock, releaseSingleFlightLock } from '@/lib/single-flight-lock'
-import { getEventState, isEventDone, SUCCESS_PAYMENT } from '@/lib/event-state'
+import { canClaimEventCertificate, getEventState, SUCCESS_PAYMENT } from '@/lib/event-state'
 import { Button } from '@/components/ui/Button'
 import PageHeader from '@/components/ui/PageHeader'
 import type { EventClientProps, EventStatus, UserEvent } from './event-types'
@@ -179,21 +179,19 @@ function EventCard({
   const state = getEventState(event, logicNow)
   const effectiveStatus = getDisplayEventStatus(event, now)
   const isLive = effectiveStatus === 'live'
-  const hasTicket = Boolean(event.participant_id) || SUCCESS_PAYMENT.has(event.payment_status || '')
+  const hasActiveRegistration = Boolean(
+    event.participant_id && event.participant_status?.toLowerCase() !== 'cancelled',
+  )
+  const hasTicket =
+    hasActiveRegistration ||
+    (SUCCESS_PAYMENT.has(event.payment_status || '') &&
+      event.participant_status?.toLowerCase() !== 'cancelled')
   const canViewEventLeaderboard = canViewCompletedEventLeaderboard({
     event,
-    participantId: event.participant_id,
+    participantId: hasActiveRegistration ? event.participant_id : null,
     now: new Date(logicNow),
   })
-  // Memakai helper yang sama dengan `getEventState` supaya tombol sertifikat
-  // dan label status tidak pernah berbeda pendapat.
-  const isDone = isEventDone(event, logicNow)
-  const canUseCertificate = Boolean(
-    isDone &&
-    event.certificate_enabled &&
-    event.certificate_released_at &&
-    effectiveStatus === 'closed',
-  )
+  const canUseCertificate = canClaimEventCertificate(event, effectiveStatus)
 
   const statusConfig = {
     live: {
@@ -265,7 +263,7 @@ function EventCard({
             >
               {statusConfig.label}
             </span>
-            {event.participant_id && (
+            {hasActiveRegistration && (
               <span className="inline-flex items-center gap-1 rounded-full border border-success-border bg-success-muted px-2.5 py-1 text-xs font-medium text-success">
                 <Check size={10} /> Terdaftar
               </span>
@@ -471,7 +469,9 @@ export default function EventClient({ events }: EventClientProps) {
   const summary = useMemo(
     () => ({
       total: grouped.live.length + grouped.scheduled.length,
-      registered: [...grouped.live, ...grouped.scheduled].filter((e) => e.participant_id).length,
+      registered: [...grouped.live, ...grouped.scheduled].filter(
+        (e) => e.participant_id && e.participant_status?.toLowerCase() !== 'cancelled',
+      ).length,
       live: grouped.live.length,
       closed: grouped.closed.length,
     }),

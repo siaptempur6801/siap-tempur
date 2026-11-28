@@ -69,6 +69,7 @@ type OrderRow = {
 
 let pendingPayments: PendingPaymentRow[]
 let paidPayments: Array<{ order_id: string }>
+let paidStatusesQueried: string[]
 let checkedOrderIds: string[]
 let orders: OrderRow[]
 let paymentError: unknown
@@ -87,8 +88,9 @@ function installCanonicalQueryMocks() {
       const query = {
         select: vi.fn(() => query),
         eq: vi.fn(() => query),
-        in: vi.fn(() => {
+        in: vi.fn((_column: string, values: string[]) => {
           refundQuery = true
+          paidStatusesQueried = values
           return query
         }),
         gte: vi.fn(() => query),
@@ -133,6 +135,7 @@ describe('payment reconciliation cron', () => {
     process.env.CRON_SECRET = 'cron-secret'
     pendingPayments = []
     paidPayments = []
+    paidStatusesQueried = []
     checkedOrderIds = []
     refreshPaidOrderMock.mockReset()
     refreshPaidOrderMock.mockResolvedValue({ status: 'settlement', reversed: false })
@@ -358,5 +361,19 @@ describe('payment reconciliation cron', () => {
     expect(refreshPaidOrderMock).toHaveBeenCalledWith('paid-1')
     expect(payload.data.refunds).toEqual({ checked: 2, reversed: 1, failed: 0 })
     expect(checkedOrderIds).toContain('paid-2')
+    expect(paidStatusesQueried).toEqual(
+      expect.arrayContaining(['capture', 'settlement', 'partial_refund', 'partial_chargeback']),
+    )
+  })
+
+  it('baris yang tetap pending setelah dicek juga diputar ke belakang antrean', async () => {
+    pendingPayments = [{ order_id: 'order-pending-1' }]
+    orders = [{ id: 'order-pending-1', user_id: 'user-1', status: 'pending' }]
+    syncUserOrderMock.mockResolvedValueOnce({ status: 'pending', paid: false })
+
+    const payload = await (await GET(authorizedRequest())).json()
+
+    expect(payload.data.orders.pending).toBe(1)
+    expect(checkedOrderIds).toContain('order-pending-1')
   })
 })

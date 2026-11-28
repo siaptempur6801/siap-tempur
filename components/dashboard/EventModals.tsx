@@ -270,33 +270,64 @@ export function EventPaymentModal({
   const [isLoading, setIsLoading] = useState(true)
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
-  const [pendingOrderId, setPendingOrderId] = useState<string | null>(event.payment_order_id)
-  const [pendingSnapToken, setPendingSnapToken] = useState<string | null>(event.payment_snap_token)
-  const [shouldRefreshPendingToken, setShouldRefreshPendingToken] = useState(
-    Boolean(event.payment_snap_token),
+  const isInitialPending = event.payment_status === 'pending'
+  const [pendingOrderId, setPendingOrderId] = useState<string | null>(
+    isInitialPending ? event.payment_order_id : null,
+  )
+  const [pendingSnapToken, setPendingSnapToken] = useState<string | null>(
+    isInitialPending ? event.payment_snap_token : null,
   )
   const [isCheckingStatus, setIsCheckingStatus] = useState(false)
 
-  // Load Midtrans Snap script
+  // Tunggu Midtrans Snap script yang dimuat oleh <MidtransSnapScript />.
   useEffect(() => {
-    if (document.getElementById('midtrans-snap-script')) {
+    if (typeof window !== 'undefined' && window.snap) {
       setIsLoading(false)
       return
     }
-    const clientKey = process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY || ''
-    const isSandbox = !clientKey || clientKey.includes('SB-')
-    const script = document.createElement('script')
-    script.id = 'midtrans-snap-script'
-    script.src = isSandbox
-      ? 'https://app.sandbox.midtrans.com/snap/snap.js'
-      : 'https://app.midtrans.com/snap/snap.js'
-    script.setAttribute('data-client-key', clientKey)
-    script.onload = () => setIsLoading(false)
-    script.onerror = () => {
+
+    let settled = false
+    const finishReady = () => {
+      if (settled) return
+      settled = true
       setIsLoading(false)
-      setError('Gagal memuat sistem pembayaran')
     }
-    document.head.appendChild(script)
+    const finishError = () => {
+      if (settled) return
+      settled = true
+      setIsLoading(false)
+      setError('Sistem pembayaran belum siap. Muat ulang halaman.')
+    }
+
+    const scriptEl = document.getElementById('midtrans-snap-script')
+    const onLoad = () => {
+      if (window.snap) finishReady()
+    }
+    const onError = () => finishError()
+
+    scriptEl?.addEventListener('load', onLoad)
+    scriptEl?.addEventListener('error', onError)
+
+    const pollInterval = window.setInterval(() => {
+      if (window.snap) {
+        finishReady()
+        window.clearInterval(pollInterval)
+      }
+    }, 150)
+
+    const timeout = window.setTimeout(() => {
+      window.clearInterval(pollInterval)
+      if (!window.snap) finishError()
+      else finishReady()
+    }, 10_000)
+
+    return () => {
+      settled = true
+      scriptEl?.removeEventListener('load', onLoad)
+      scriptEl?.removeEventListener('error', onError)
+      window.clearInterval(pollInterval)
+      window.clearTimeout(timeout)
+    }
   }, [])
 
   const openSnapPayment = (token: string, orderId = pendingOrderId) => {
@@ -341,8 +372,8 @@ export function EventPaymentModal({
     })
   }
 
-  const handleBuy = () => {
-    if (pendingSnapToken && !shouldRefreshPendingToken) {
+  const handleBuy = (refreshPending = false) => {
+    if (!refreshPending && pendingSnapToken) {
       openSnapPayment(pendingSnapToken, pendingOrderId)
       return
     }
@@ -350,7 +381,7 @@ export function EventPaymentModal({
     startTransition(async () => {
       try {
         const result = await createEventPaymentTransaction(event.id, {
-          refreshPending: shouldRefreshPendingToken,
+          refreshPending,
         })
         if (!result.success) {
           setError(result.message)
@@ -358,7 +389,6 @@ export function EventPaymentModal({
         }
         setPendingOrderId(result.orderId)
         setPendingSnapToken(result.token)
-        setShouldRefreshPendingToken(false)
         openSnapPayment(result.token, result.orderId)
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : 'Gagal membuat transaksi'
@@ -436,21 +466,35 @@ export function EventPaymentModal({
           </p>
         )}
         {pendingOrderId && (
-          <Button
-            type="button"
-            variant="outline"
-            className="w-full"
-            onClick={handleCheckStatus}
-            disabled={isCheckingStatus}
-            aria-busy={isCheckingStatus}
-          >
-            {isCheckingStatus ? (
-              <Loader2 size={14} className="animate-spin" />
-            ) : (
-              <RefreshCw size={14} />
+          <div className="space-y-2">
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full"
+              onClick={handleCheckStatus}
+              disabled={isCheckingStatus}
+              aria-busy={isCheckingStatus}
+            >
+              {isCheckingStatus ? (
+                <Loader2 size={14} className="animate-spin" />
+              ) : (
+                <RefreshCw size={14} />
+              )}
+              {isCheckingStatus ? 'Memeriksa status…' : 'Cek status pembayaran'}
+            </Button>
+            {pendingSnapToken && (
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full"
+                onClick={() => handleBuy(true)}
+                disabled={isPending || isLoading || isCheckingStatus}
+              >
+                <RefreshCw size={14} />
+                Buat QRIS Baru
+              </Button>
             )}
-            {isCheckingStatus ? 'Memeriksa status…' : 'Cek status pembayaran'}
-          </Button>
+          </div>
         )}
         <div className="flex gap-3">
           <Button
@@ -467,7 +511,7 @@ export function EventPaymentModal({
             type="button"
             variant="warning"
             className="flex-1"
-            onClick={handleBuy}
+            onClick={() => handleBuy(false)}
             disabled={isPending || isLoading || isCheckingStatus}
             aria-busy={isPending || isLoading}
           >
@@ -476,11 +520,7 @@ export function EventPaymentModal({
             ) : (
               <CreditCard size={18} />
             )}
-            {isLoading
-              ? 'Memuat...'
-              : shouldRefreshPendingToken
-                ? 'Buat QRIS Baru'
-                : 'Bayar Sekarang'}
+            {isLoading ? 'Memuat...' : pendingSnapToken ? 'Lanjutkan Pembayaran' : 'Bayar Sekarang'}
           </Button>
         </div>
       </div>

@@ -26,7 +26,9 @@ export default async function CertificatePreviewPage({
     data: { user },
   } = await supabase.auth.getUser()
   if (!user)
-    redirect(`/login?next=/cpns/dashboard/certificates/${encodeURIComponent(certificateNumber)}`)
+    redirect(
+      `/login?returnTo=${encodeURIComponent(`/cpns/dashboard/certificates/${encodeURIComponent(certificateNumber)}`)}`,
+    )
 
   const admin = await createV2AdminClient()
   const { data: certificate, error } = await admin

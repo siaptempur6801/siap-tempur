@@ -103,6 +103,12 @@ export function hasEntitlementMarker(metadata: Json | null | undefined) {
   return typeof value === 'string' && value.length > 0
 }
 
+/** Attempt yang memakai jatah gratis FREEMIUM (tidak memotong token). */
+export function hasFreeQuotaMarker(metadata: Json | null | undefined) {
+  if (!metadata || Array.isArray(metadata) || typeof metadata !== 'object') return false
+  return (metadata as Record<string, Json>).freemiumFreeQuota === true
+}
+
 function practiceKindForConfiguredExam(examType: CanonicalExamType): StartInput['kind'] {
   if (examType === 'MINI_TRYOUT') return 'mini_tryout'
   if (examType === 'FULL_TRYOUT') return 'full_tryout'
@@ -227,6 +233,7 @@ class ExamAttemptService {
       await attemptRepository.waitForAttemptQuestions(existing.id)
       // Attempt yang sudah ditanggung entitlement tidak pernah dipotong token. Attempt
       // lama tanpa penanda memakai satu jatah entitlement bila masih ada (A-09/A-16).
+      const resumeFreeFreemiumQuota = hasFreeQuotaMarker(existing.metadata)
       const resumeCoveredByEntitlement =
         hasEntitlementMarker(existing.metadata) ||
         ((await this.isSessionCoveredByEntitlement(input.userId, exam)) &&
@@ -238,7 +245,7 @@ class ExamAttemptService {
       await this.chargeAttempt(
         input.userId,
         existing.id,
-        resumeCoveredByEntitlement ? 0 : exam.tokenCost,
+        resumeCoveredByEntitlement || resumeFreeFreemiumQuota ? 0 : exam.tokenCost,
       )
       return { attemptId: existing.id, resumed: true }
     }
@@ -254,6 +261,9 @@ class ExamAttemptService {
     }
 
     const access = await this.assertAccess(input.userId, exam, usedAttempts)
+    if (access.freeFreemiumQuota) {
+      metadata.freemiumFreeQuota = true
+    }
 
     let questions
     try {
@@ -303,6 +313,7 @@ class ExamAttemptService {
 
     try {
       let coveredByEntitlement = false
+      let freeFreemiumQuota = access.freeFreemiumQuota
       if (access.coveredByEntitlement && exam.requiredFeatureId) {
         // Kuota entitlement dipakai atomik di database (A-09). Bila jatahnya habis
         // di antara pengecekan dan pembuatan attempt, terapkan kebijakan tanpa
@@ -324,16 +335,21 @@ class ExamAttemptService {
           if (!fallback.allow) {
             throw new PracticeDomainError(fallback.code, fallback.message, fallback.details)
           }
+          if (accessType(exam) === 'FREEMIUM') {
+            freeFreemiumQuota = true
+            await attemptRepository.mergeAttemptMetadata(input.userId, attempt.id, {
+              freemiumFreeQuota: true,
+            })
+          }
         }
       }
-      await this.chargeAttempt(input.userId, attempt.id, coveredByEntitlement ? 0 : exam.tokenCost)
+      await this.chargeAttempt(
+        input.userId,
+        attempt.id,
+        coveredByEntitlement || freeFreemiumQuota ? 0 : exam.tokenCost,
+      )
     } catch (error) {
-      if (
-        error instanceof PracticeDomainError &&
-        ['INSUFFICIENT_TOKEN_BALANCE', 'ENTITLEMENT_REQUIRED'].includes(error.code)
-      ) {
-        await attemptRepository.deleteAttempt(attempt.id).catch(() => undefined)
-      }
+      await attemptRepository.deleteAttempt(attempt.id).catch(() => undefined)
       throw error
     }
 
@@ -362,7 +378,7 @@ class ExamAttemptService {
     userId: string,
     exam: ResolvedExam,
     usedAttempts: number | null = null,
-  ): Promise<{ coveredByEntitlement: boolean }> {
+  ): Promise<{ coveredByEntitlement: boolean; freeFreemiumQuota: boolean }> {
     const hasActiveEntitlement = exam.requiredFeatureId
       ? Boolean(await this.findUsableEntitlement(userId, exam.requiredFeatureId))
       : false
@@ -387,7 +403,9 @@ class ExamAttemptService {
       throw new PracticeDomainError(decision.code, decision.message, decision.details)
     }
 
-    if (exam.tokenCost > 0 && !decision.coveredByEntitlement) {
+    const freeFreemiumQuota = accessType(exam) === 'FREEMIUM' && !decision.coveredByEntitlement
+
+    if (exam.tokenCost > 0 && !decision.coveredByEntitlement && !freeFreemiumQuota) {
       try {
         await walletService.assertCanAfford(userId, exam.tokenCost, exam.programId)
       } catch (error) {
@@ -400,7 +418,7 @@ class ExamAttemptService {
       }
     }
 
-    return { coveredByEntitlement: decision.coveredByEntitlement }
+    return { coveredByEntitlement: decision.coveredByEntitlement, freeFreemiumQuota }
   }
 
   private async chargeAttempt(userId: string, attemptId: string, tokenCost: number) {

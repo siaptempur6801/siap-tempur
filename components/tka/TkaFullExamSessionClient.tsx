@@ -150,6 +150,12 @@ export default function TkaFullExamSessionClient({
       ),
     [questions, selectedIdsFor],
   )
+  const initialSectionAnsweredCount = useMemo(
+    () => questions.filter((question) => question.selectedOptionIds.length > 0).length,
+    [questions],
+  )
+  const totalAnsweredCount =
+    Math.max(0, state.answeredCount - initialSectionAnsweredCount) + answeredCount
 
   const currentTimeSpent = useCallback(
     (question: TkaFullExamQuestionView) => {
@@ -231,6 +237,8 @@ export default function TkaFullExamSessionClient({
     const nextFlag = !(flags[currentQuestion.attemptQuestionId] ?? false)
     setFlags((previous) => ({ ...previous, [currentQuestion.attemptQuestionId]: nextFlag }))
     const selected = selections[currentQuestion.attemptQuestionId] ?? []
+    // RPC save_exam_answer_for_user menghapus baris jika p_option_ids kosong;
+    // flag soal belum dijawab disimpan di localStorage dan dikirim ke DB saat soal dijawab.
     if (selected.length > 0) queueSelection(currentQuestion, selected, nextFlag)
   }, [currentQuestion, flags, queueSelection, selections])
 
@@ -253,6 +261,19 @@ export default function TkaFullExamSessionClient({
     },
     [questions, syncSelection],
   )
+
+  const handleExit = useCallback(async () => {
+    if (processing || finishLockRef.current) return
+    setProcessing(true)
+    try {
+      await flushSelections()
+      router.push(returnPath)
+    } catch {
+      toast.error('Sebagian jawaban belum tersimpan ke server. Periksa koneksi lalu coba lagi.')
+    } finally {
+      setProcessing(false)
+    }
+  }, [flushSelections, processing, returnPath, router])
 
   const sectionAdvanceMessage = useCallback(() => {
     const label = activeSection?.title ?? 'bagian ini'
@@ -446,8 +467,9 @@ export default function TkaFullExamSessionClient({
               </div>
               <button
                 type="button"
-                onClick={() => router.push(returnPath)}
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border-strong bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-2xs hover:bg-slate-50 transition active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
+                disabled={processing}
+                onClick={() => void handleExit()}
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border-strong bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-2xs hover:bg-slate-50 transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
               >
                 <LogOut size={16} className="text-slate-500" />
                 <span className="hidden sm:inline">Keluar</span>
@@ -700,7 +722,7 @@ export default function TkaFullExamSessionClient({
                 <span>
                   Terjawab total:{' '}
                   <b className="font-bold text-slate-900">
-                    {state.answeredCount}/{state.totalQuestions}
+                    {totalAnsweredCount}/{state.totalQuestions}
                   </b>
                 </span>
               </div>

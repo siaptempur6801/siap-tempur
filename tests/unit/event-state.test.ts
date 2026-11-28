@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  canClaimEventCertificate,
   canOpenAttemptResult,
   getEventState,
   isEventDone,
@@ -234,5 +235,87 @@ describe('getEventState — label yang dilihat peserta', () => {
       beforeStart,
     )
     expect(state.action).toBe('pay')
+  })
+
+  it('registrasi cancelled (pasca-refund) tidak dianggap terdaftar', () => {
+    const beforeStart = Date.parse('2026-06-01T00:00:00.000Z')
+    const cancelledPaid = certificateHolder({
+      status: 'scheduled',
+      is_paid: true,
+      price: 25000,
+      participant_id: 'reg-cancelled',
+      participant_status: 'cancelled',
+      event_session_status: null,
+      payment_status: 'refund',
+    })
+    expect(isEventDone(cancelledPaid, AFTER_EVENT)).toBe(false)
+    expect(getEventState(cancelledPaid, beforeStart)).toMatchObject({
+      label: 'Beli Tiket',
+      action: 'pay',
+    })
+  })
+
+  it('event berbayar dengan harga 0/kedaluwarsa menampilkan "Tiket Tidak Tersedia" dan disabled', () => {
+    const beforeStart = Date.parse('2026-06-01T00:00:00.000Z')
+    const state = getEventState(
+      certificateHolder({
+        status: 'scheduled',
+        is_paid: true,
+        price: 0,
+        participant_id: null,
+        participant_status: null,
+        event_session_status: null,
+      }),
+      beforeStart,
+    )
+    expect(state).toEqual({ label: 'Tiket Tidak Tersedia', action: 'disabled', step: 0 })
+  })
+})
+
+describe('canClaimEventCertificate', () => {
+  it('false bagi peserta terdaftar yang tidak menyelesaikan ujian dan tidak punya sertifikat', () => {
+    expect(
+      canClaimEventCertificate(
+        {
+          ...certificateHolder({
+            participant_status: 'registered',
+            event_session_status: 'registered',
+            test_session_status: null,
+          }),
+          certificate_enabled: true,
+          certificate_released_at: CLOSED_EVENT_END,
+          certificate_number: null,
+        },
+        'closed',
+      ),
+    ).toBe(false)
+  })
+
+  it('false bagi peserta yang registrasinya cancelled', () => {
+    expect(
+      canClaimEventCertificate(
+        {
+          ...certificateHolder({ participant_status: 'cancelled' }),
+          certificate_enabled: true,
+          certificate_released_at: CLOSED_EVENT_END,
+          certificate_number: 'ST-1',
+        },
+        'closed',
+      ),
+    ).toBe(false)
+  })
+
+  it('true bagi peserta completed atau pemegang certificate_number', () => {
+    expect(
+      canClaimEventCertificate(
+        {
+          ...certificateHolder({ participant_status: 'completed' }),
+          certificate_enabled: true,
+          certificate_released_at: CLOSED_EVENT_END,
+          certificate_number: null,
+        },
+        'closed',
+      ),
+    ).toBe(true)
   })
 })

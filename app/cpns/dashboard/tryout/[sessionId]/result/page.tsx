@@ -11,9 +11,22 @@ import TrackedLink from '@/components/analytics/TrackedLink'
 import PageHeader from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
 
-function formatDuration(startedAt: string | null, submittedAt: string | null) {
-  if (!startedAt || !submittedAt) return '-'
-  const seconds = Math.max(0, Math.floor((Date.parse(submittedAt) - Date.parse(startedAt)) / 1000))
+function formatDuration(
+  startedAt: string | null,
+  submittedAt: string | null,
+  durationUsedSeconds?: number | null,
+) {
+  let seconds: number | null = null
+  if (
+    typeof durationUsedSeconds === 'number' &&
+    Number.isFinite(durationUsedSeconds) &&
+    durationUsedSeconds >= 0
+  ) {
+    seconds = Math.floor(durationUsedSeconds)
+  } else if (startedAt && submittedAt) {
+    seconds = Math.max(0, Math.floor((Date.parse(submittedAt) - Date.parse(startedAt)) / 1000))
+  }
+  if (seconds === null) return '-'
   const minutes = Math.floor(seconds / 60)
   const rest = seconds % 60
   return `${minutes} menit ${rest} detik`
@@ -127,7 +140,11 @@ export default async function PracticeResultPage({
             <Metric
               icon={<Clock size={18} />}
               label="Waktu pengerjaan"
-              value={formatDuration(result.startedAt, result.submittedAt)}
+              value={formatDuration(
+                result.startedAt,
+                result.submittedAt,
+                result.durationUsedSeconds,
+              )}
             />
             <div className="st-card p-4 sm:col-span-2">
               <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">

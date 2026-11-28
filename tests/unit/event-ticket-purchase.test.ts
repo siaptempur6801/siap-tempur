@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({
   getEventTicket: vi.fn(),
   register: vi.fn(),
-  registration: null as { id: string } | null,
+  registration: null as { id: string; status?: string } | null,
 }))
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
@@ -148,6 +148,16 @@ describe('event bertiket tidak pernah jadi gratis (A-02)', () => {
 
   it('menolak bila tiket berbayar belum dibayar', async () => {
     mocks.getEventTicket.mockResolvedValue({ mapped: true, offer: { price: 25000 } })
+
+    const result = await registerTryoutEvent(EVENT_ID)
+
+    expect(result.success).toBe(false)
+    expect(mocks.register).not.toHaveBeenCalled()
+  })
+
+  it('menolak registrasi gratis saat baris registrasi sebelumnya berstatus cancelled', async () => {
+    mocks.getEventTicket.mockResolvedValue({ mapped: true, offer: { price: 25000 } })
+    mocks.registration = { id: 'reg-1', status: 'cancelled' }
 
     const result = await registerTryoutEvent(EVENT_ID)
 

@@ -73,6 +73,16 @@ describe('aksi admin sinkronkan order (B-08)', () => {
     expect(await run()).toContain('sync=reversed')
   })
 
+  it('order partial_refund_review dan partial_chargeback_review tetap dapat disinkronkan', async () => {
+    mocks.order = { id: ORDER_ID, user_id: 'user-1', status: 'partial_refund_review' }
+    mocks.refreshPaidOrder.mockResolvedValue({ status: 'refund', reversed: true })
+    expect(await run()).toContain('sync=reversed')
+
+    mocks.order = { id: ORDER_ID, user_id: 'user-1', status: 'partial_chargeback_review' }
+    mocks.refreshPaidOrder.mockResolvedValue({ status: 'chargeback', reversed: true })
+    expect(await run()).toContain('sync=reversed')
+  })
+
   it('tanpa permission payment.manage tidak menyentuh Midtrans', async () => {
     mocks.permissions = ['order.read']
     mocks.order = { id: ORDER_ID, user_id: 'user-1', status: 'pending' }

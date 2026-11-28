@@ -150,8 +150,12 @@ export async function updateArticle(
     target_type: 'article',
     target_id: id,
   })
+  revalidatePath('/blog')
   revalidatePath(ARTICLE_ADMIN_PATH)
   revalidatePath(`/blog/${parsed.data.slug}`)
+  if (article.slug && article.slug !== parsed.data.slug) {
+    revalidatePath(`/blog/${article.slug}`)
+  }
   redirect(adminReturnUrl(formData.get('return_to'), ARTICLE_ADMIN_PATH))
 }
 
@@ -257,6 +261,7 @@ export async function archiveArticle(id: string): Promise<ArticleActionState> {
     target_id: id,
   })
   revalidatePath('/blog')
+  revalidatePath(`/blog/${article.slug}`)
   revalidatePath(ARTICLE_ADMIN_PATH)
   return { success: true, message: 'Artikel diarsipkan' }
 }

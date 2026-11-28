@@ -1,4 +1,5 @@
 import { createClient, createV2Client } from '@/lib/utils/supabase/server'
+import { attemptRepository } from '@/src/repositories/attempt.repository'
 import { configuredExamRepository } from '@/src/repositories/configured-exam.repository'
 import type {
   PracticeResultView,
@@ -392,6 +393,9 @@ class TkaFullExamRpcService {
     const review = asRecord(rawReview)
     if (!result || !review) throw new Error('Invalid TKA result payload')
 
+    const { accessContext, examTypeCode, metadataPracticeKind } =
+      await attemptRepository.getAttemptDistributionContext(attemptId, state.examId)
+
     const sectionCodeById = new Map(
       state.sections.map((section) => [section.sectionId, section.subjectCode]),
     )
@@ -429,6 +433,16 @@ class TkaFullExamRpcService {
       ? new Date(Date.parse(state.startedAt) + durationUsedSeconds * 1000).toISOString()
       : null
     const isMiniTryout = state.sections.length === 1 && state.totalQuestions <= 15
+    const practiceKind =
+      examTypeCode === 'DRILL' || metadataPracticeKind === 'drill'
+        ? 'drill'
+        : examTypeCode === 'MINI_TRYOUT' || metadataPracticeKind === 'mini_tryout'
+          ? 'mini_tryout'
+          : examTypeCode === 'FULL_TRYOUT' || metadataPracticeKind === 'full_tryout'
+            ? 'full_tryout'
+            : isMiniTryout
+              ? 'mini_tryout'
+              : 'full_tryout'
 
     return {
       attemptId,
@@ -438,8 +452,9 @@ class TkaFullExamRpcService {
       passed: null,
       startedAt: state.startedAt,
       submittedAt,
-      practiceKind: isMiniTryout ? 'mini_tryout' : 'full_tryout',
-      accessContext: null,
+      durationUsedSeconds,
+      practiceKind,
+      accessContext,
       knowledgeNode: null,
       programCode: 'TKA',
       trackCode: 'SMP',

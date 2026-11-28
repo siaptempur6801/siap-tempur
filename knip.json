@@ -8,7 +8,8 @@
     "load-test/**/*.{js,mjs}",
     "supabase/functions/**/index.ts",
     "tests/**/*.spec.{ts,tsx}",
-    "tests/e2e/**/*.{ts,tsx,mjs}"
+    "tests/e2e/**/*.{ts,tsx,mjs}",
+    "playwright.cpns-rc.config.ts"
   ],
   "ignoreBinaries": ["pg_format", "ruff", "supabase"],
   "ignoreDependencies": ["@types/katex"],
