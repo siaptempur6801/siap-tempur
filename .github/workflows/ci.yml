@@ -80,6 +80,9 @@ jobs:
         run: npm run typecheck
 
       - name: Unit tests
+        env:
+          APP_ENV: test
+          NEXT_PUBLIC_APP_ENV: test
         run: npm run test:unit
 
       - name: Security audit
