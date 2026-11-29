@@ -20,7 +20,7 @@ import {
   type QuestionBankState,
 } from '@/lib/question-bank'
 import { isHttpsImageUrl, parseQuestionOptions, serializeOptionRows } from '@/lib/question-options'
-import { ArrowLeft, Check, Eye, FileText, ListChecks, Save, Settings2 } from 'lucide-react'
+import { ArrowLeft, Eye, Save } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import Link from '@/components/admin/navigation/AdminLink'
 import { useRouter } from 'next/navigation'
@@ -154,7 +154,20 @@ export function QuestionBankWorkflow({
                 : 'Versi yang telah disetujui akan tersedia untuk ujian.'}
           </p>
           <AdminField label="Alasan tindakan">
-            <input name="changeReason" required maxLength={2000} className={adminInputClass} />
+            <input
+              key={operation}
+              name="changeReason"
+              required
+              maxLength={2000}
+              defaultValue={
+                operation === 'archive'
+                  ? 'Soal diarsipkan'
+                  : operation === 'revise'
+                    ? 'Dikembalikan ke draf untuk revisi'
+                    : 'Soal diterbitkan'
+              }
+              className={adminInputClass}
+            />
           </AdminField>
           {state.error ? (
             <p role="alert" className="text-sm font-semibold text-danger">
@@ -326,20 +339,14 @@ export default function QuestionBankForm({
   } catch (error) {
     optionValidationError = error instanceof Error ? error.message : 'Periksa pilihan jawaban.'
   }
-  const readyChecks = [
-    Boolean(values.subject),
-    Boolean(values.stem.trim()),
-    !optionValidationError,
-    Boolean(values.changeReason.trim()),
-  ]
-  const readyCount = readyChecks.filter(Boolean).length
-  const ready = readyCount === readyChecks.length
-  const progressTone =
-    dirty || pending
-      ? 'bg-warning-muted text-warning'
-      : ready
-        ? 'bg-success-muted text-success'
-        : 'bg-muted text-muted-foreground'
+  const hasMetadataError = Boolean(
+    state.fields?.stimulusId ||
+    state.fields?.knowledgeNodeId ||
+    state.fields?.sourceReference ||
+    state.fields?.cognitiveLevel ||
+    state.fields?.estimatedSeconds ||
+    state.fields?.changeReason,
+  )
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
@@ -419,36 +426,15 @@ export default function QuestionBankForm({
             ) : null}
           </div>
         ) : null}
-        <nav aria-label="Bagian form soal" className="grid gap-2 sm:grid-cols-3">
-          {[
-            { href: '#qb-step-context', icon: Settings2, label: '1. Konteks' },
-            { href: '#qb-step-content', icon: FileText, label: '2. Isi & jawaban' },
-            { href: '#qb-step-complete', icon: ListChecks, label: '3. Kelengkapan' },
-          ].map(({ href, icon: Icon, label }) => (
-            <a
-              key={href}
-              href={href}
-              className="flex min-h-11 items-center gap-2 rounded-md border border-input bg-muted px-3 text-sm font-medium text-foreground transition hover:border-primary hover:bg-info-muted hover:text-info"
-            >
-              <Icon size={16} aria-hidden="true" />
-              {label}
-            </a>
-          ))}
-        </nav>
         <fieldset disabled={!editable || pending} className="min-w-0 space-y-4">
           <legend className="sr-only">Isi dan klasifikasi soal</legend>
           <AdminFormSection
             id="qb-step-context"
-            title="Tentukan konteks"
-            description="Pilih mapel, tipe jawaban, tingkat kesulitan, dan stimulus sebelum menulis soal."
+            title="Konteks soal"
+            description="Pilih mapel, tipe jawaban, dan tingkat kesulitan."
           >
-            <div className="grid min-w-0 grid-cols-1 gap-4 sm:col-span-2 sm:grid-cols-2">
-              <AdminField
-                label="Mapel / Subtes"
-                fieldId="qb-subject"
-                error={state.fields?.subject}
-                hint="Menentukan subtes dan pemetaan materi yang tersedia."
-              >
+            <div className="grid min-w-0 grid-cols-1 gap-4 sm:col-span-2 sm:grid-cols-3">
+              <AdminField label="Mapel / Subtes" fieldId="qb-subject" error={state.fields?.subject}>
                 <select {...input('subject')} className={adminInputClass} required>
                   <option value="">Pilih mapel</option>
                   {subjects.map((s) => (
@@ -462,7 +448,6 @@ export default function QuestionBankForm({
                 label="Tipe jawaban"
                 fieldId="qb-questionType"
                 error={state.fields?.questionType}
-                hint="Menentukan cara peserta menjawab soal."
               >
                 <select {...input('questionType')} className={adminInputClass}>
                   <option value="single_choice">Pilihan tunggal</option>
@@ -481,24 +466,12 @@ export default function QuestionBankForm({
                   <option value="hard">Sulit</option>
                 </select>
               </AdminField>
-              <AdminField label="Stimulus" fieldId="qb-stimulusId" error={state.fields?.stimulusId}>
-                <select {...input('stimulusId')} className={adminInputClass}>
-                  <option value="">Tanpa stimulus</option>
-                  {detail.stimuli
-                    .filter((s) => s.subject_id === subjectId)
-                    .map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.title || s.content?.slice(0, 100) || s.id}
-                      </option>
-                    ))}
-                </select>
-              </AdminField>
             </div>
           </AdminFormSection>
           <AdminFormSection
             id="qb-step-content"
-            title="Tulis soal dan jawaban"
-            description="Tulis pertanyaan, lengkapi pilihan, lalu tandai jawaban yang benar."
+            title="Pertanyaan, pilihan & pembahasan"
+            description="Tulis pertanyaan, lengkapi opsi jawaban, lalu tandai kunci jawaban."
           >
             <div className="grid min-w-0 grid-cols-1 gap-4 sm:col-span-2">
               <input type="hidden" name="stem" value={values.stem} />
@@ -547,12 +520,26 @@ export default function QuestionBankForm({
               />
             </div>
           </AdminFormSection>
-          <AdminFormSection
-            id="qb-step-complete"
-            title="Lengkapi metadata"
-            description="Tambahkan pemetaan dan catatan perubahan agar soal mudah dilacak."
+          <details
+            open={hasMetadataError || undefined}
+            className="rounded-lg border border-border bg-card p-5"
           >
-            <div className="grid min-w-0 grid-cols-1 gap-4 sm:col-span-2 sm:grid-cols-2">
+            <summary className="cursor-pointer select-none text-sm font-semibold text-foreground">
+              Metadata &amp; catatan tambahan (opsional)
+            </summary>
+            <div className="mt-4 grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
+              <AdminField label="Stimulus" fieldId="qb-stimulusId" error={state.fields?.stimulusId}>
+                <select {...input('stimulusId')} className={adminInputClass}>
+                  <option value="">Tanpa stimulus</option>
+                  {detail.stimuli
+                    .filter((s) => s.subject_id === subjectId)
+                    .map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.title || s.content?.slice(0, 100) || s.id}
+                      </option>
+                    ))}
+                </select>
+              </AdminField>
               <AdminField
                 label="Materi utama"
                 fieldId="qb-knowledgeNodeId"
@@ -605,9 +592,9 @@ export default function QuestionBankForm({
                 label="Alasan perubahan"
                 fieldId="qb-changeReason"
                 error={state.fields?.changeReason}
-                hint="Wajib diisi agar riwayat versi mudah dipahami."
+                hint="Terisi otomatis; ubah bila perlu mencatat alasan khusus."
                 as="div"
-                className="md:col-span-2"
+                className="sm:col-span-2"
               >
                 <input
                   {...input('changeReason')}
@@ -633,30 +620,18 @@ export default function QuestionBankForm({
                 ) : null}
               </AdminField>
             </div>
-          </AdminFormSection>
+          </details>
         </fieldset>
         <div className="sticky bottom-0 z-10 -mx-1 flex flex-col gap-3 rounded-lg border border-input bg-card p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-lg sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-            <span
-              aria-label={`Kelengkapan dasar ${readyCount} dari ${readyChecks.length}`}
-              className={`flex h-8 w-8 items-center justify-center rounded-full ${progressTone}`}
-            >
-              {ready && !dirty && !pending ? (
-                <Check size={17} />
-              ) : (
-                `${readyCount}/${readyChecks.length}`
-              )}
-            </span>
-            <span role="status">
-              {pending
-                ? 'Menyimpan perubahan…'
-                : dirty
-                  ? 'Perubahan belum disimpan'
-                  : q
-                    ? 'Semua perubahan tersimpan'
-                    : 'Draf baru · belum disimpan'}
-            </span>
-          </div>
+          <span role="status" className="text-sm font-medium text-muted-foreground">
+            {pending
+              ? 'Menyimpan perubahan…'
+              : dirty
+                ? 'Perubahan belum disimpan'
+                : q
+                  ? 'Semua perubahan tersimpan'
+                  : 'Draf baru · belum disimpan'}
+          </span>
           <div className="flex flex-wrap gap-2">
             <button
               type="button"

@@ -1,11 +1,11 @@
 'use client'
 
 import { saveEventAction } from '@/app/actions/admin-v2'
-import { formatLocalDateTimeInput } from '@/lib/admin-format'
 import { adminEventStatusLabel } from '@/lib/admin-event-format'
+import { formatLocalDateTimeInput } from '@/lib/admin-format'
 import { useState } from 'react'
 import AdminSubmitButton from './AdminSubmitButton'
-import { AdminField, adminInputClass, adminSecondaryButtonClass } from './AdminUi'
+import { AdminField, adminInputClass } from './AdminUi'
 import AssessmentSelector, { type AssessmentOption } from './AssessmentSelector'
 import { AdminFormActions } from './forms/AdminFormActions'
 import { AdminFormSection } from './forms/AdminFormSection'
@@ -78,7 +78,6 @@ function nextWeekendDates() {
 
 export default function EventWorkflowForm({
   event,
-  assessmentSummary,
   options,
   selectedId,
   program,
@@ -89,7 +88,6 @@ export default function EventWorkflowForm({
   showInformationHeading = true,
 }: {
   event?: EventFormValue
-  assessmentSummary?: string
   options: AssessmentOption[]
   selectedId?: string
   program: string
@@ -112,16 +110,15 @@ export default function EventWorkflowForm({
     capacity: '100',
     status: event?.status || 'draft',
   })
-  const [activeStep, setActiveStep] = useState(0)
-  const [stepError, setStepError] = useState('')
+  const [formError, setFormError] = useState('')
   const assessment = options.find((option) => option.id === exam)
   const statusOptions = eventStatusOptions(event?.status)
-  const steps = [
-    { title: 'Informasi', description: 'Identitas event' },
-    { title: 'Assessment & akses', description: 'Assessment dan peserta' },
-    { title: 'Jadwal', description: 'Waktu pelaksanaan' },
-    { title: 'Tinjau', description: 'Periksa sebelum simpan' },
-  ]
+  const hasOptionalDetails = Boolean(
+    event?.description ||
+    event?.flyer_image_url ||
+    event?.registration_start ||
+    event?.registration_end,
+  )
 
   function updateValue(name: string, value: string) {
     if (name === 'code') setManualCode(true)
@@ -132,47 +129,36 @@ export default function EventWorkflowForm({
       }
       return next
     })
-    setStepError('')
+    setFormError('')
   }
 
-  function issueForStep(step: number) {
-    if (step === 0 && (!values.title.trim() || !values.code.trim())) {
+  function validateForm() {
+    if (!values.title.trim() || !values.code.trim()) {
       return 'Nama dan kode event wajib diisi.'
     }
-    if (step === 1) {
-      if (!event && !assessment?.eligible) return 'Pilih assessment yang siap digunakan.'
-      if (!event && Number(values.capacity) < 1) return 'Kapasitas harus lebih dari 0.'
-      if (
-        values.registration_start &&
-        values.registration_end &&
-        values.registration_start >= values.registration_end
-      ) {
-        return 'Waktu selesai registrasi harus setelah waktu mulai.'
-      }
+    if (!event && !assessment?.eligible) {
+      return 'Pilih assessment yang siap digunakan.'
     }
-    if (step === 2) {
-      if (!values.starts_at || !values.ends_at) return 'Waktu mulai dan selesai wajib diisi.'
-      if (values.starts_at >= values.ends_at) return 'Waktu selesai harus setelah waktu mulai.'
-      if (values.registration_end && values.registration_end > values.ends_at) {
-        return 'Pendaftaran harus ditutup sebelum event berakhir.'
-      }
+    if (!event && Number(values.capacity) < 1) {
+      return 'Kapasitas harus lebih dari 0.'
+    }
+    if (
+      values.registration_start &&
+      values.registration_end &&
+      values.registration_start >= values.registration_end
+    ) {
+      return 'Waktu selesai registrasi harus setelah waktu mulai.'
+    }
+    if (!values.starts_at || !values.ends_at) {
+      return 'Waktu mulai dan selesai wajib diisi.'
+    }
+    if (values.starts_at >= values.ends_at) {
+      return 'Waktu selesai harus setelah waktu mulai.'
+    }
+    if (values.registration_end && values.registration_end > values.ends_at) {
+      return 'Pendaftaran harus ditutup sebelum event berakhir.'
     }
     return ''
-  }
-
-  function goToStep(step: number) {
-    if (step > activeStep) {
-      for (let index = activeStep; index < step; index += 1) {
-        const issue = issueForStep(index)
-        if (issue) {
-          setStepError(issue)
-          setActiveStep(index)
-          return
-        }
-      }
-    }
-    setStepError('')
-    setActiveStep(step)
   }
 
   function input(name: string, label: string, type = 'text', required = false, hint?: string) {
@@ -185,10 +171,10 @@ export default function EventWorkflowForm({
           type={type}
           min={type === 'number' ? 1 : undefined}
           required={required}
-          aria-invalid={Boolean(stepError) || undefined}
-          aria-describedby={stepError ? 'event-form-error' : undefined}
+          aria-invalid={Boolean(formError) || undefined}
+          aria-describedby={formError ? 'event-form-error' : undefined}
           value={values[name]}
-          onChange={(event) => updateValue(name, event.target.value)}
+          onChange={(changeEvent) => updateValue(name, changeEvent.target.value)}
         />
       </AdminField>
     )
@@ -196,52 +182,15 @@ export default function EventWorkflowForm({
 
   return (
     <div className="mx-auto w-full max-w-[960px]">
-      {!event && (
-        <nav
-          aria-label="Tahapan pembuatan event"
-          className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-4"
-        >
-          {steps.map((step, index) => {
-            const isCurrent = activeStep === index
-            const isComplete = activeStep > index
-            return (
-              <button
-                key={step.title}
-                type="button"
-                aria-current={isCurrent ? 'step' : undefined}
-                onClick={() => goToStep(index)}
-                className={`flex min-h-14 items-center gap-2 rounded-md border px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${isCurrent ? 'border-primary bg-primary/5 text-foreground' : 'border-border bg-card text-muted-foreground hover:bg-muted'}`}
-              >
-                <span
-                  className={`flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${isCurrent || isComplete ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}
-                >
-                  {index + 1}
-                </span>
-                <span className="min-w-0">
-                  <span className="block truncate text-sm font-semibold">{step.title}</span>
-                  <span className="hidden text-xs text-muted-foreground md:block">
-                    {step.description}
-                  </span>
-                </span>
-              </button>
-            )
-          })}
-        </nav>
-      )}
-
       <form
         data-admin-form
         noValidate
         action={saveEventAction}
         onSubmit={(submitEvent) => {
-          for (const stepIndex of [0, 1, 2]) {
-            const issue = issueForStep(stepIndex)
-            if (issue) {
-              submitEvent.preventDefault()
-              setStepError(issue)
-              if (!event) setActiveStep(stepIndex)
-              return
-            }
+          const issue = validateForm()
+          if (issue) {
+            submitEvent.preventDefault()
+            setFormError(issue)
           }
         }}
         className="flex flex-col gap-6"
@@ -252,20 +201,120 @@ export default function EventWorkflowForm({
         <input type="hidden" name="track_code" value={assessment?.level || track} />
         {event?.id && <input type="hidden" name="id" value={event.id} />}
 
-        <div hidden={!event && activeStep !== 0}>
-          <AdminFormSection
-            title="Informasi event"
-            description="Tentukan nama dan identitas yang akan dikenali peserta."
-            showHeading={showInformationHeading}
+        <AdminFormSection
+          title="Informasi event"
+          description="Nama, kode identifikasi, dan status event."
+          showHeading={showInformationHeading}
+        >
+          {input('title', 'Nama event', 'text', true, 'Nama yang akan dilihat peserta.')}
+          {input(
+            'code',
+            'Kode event',
+            'text',
+            true,
+            'Dibuat otomatis dari judul; dapat disesuaikan.',
+          )}
+          <AdminField
+            label="Status event"
+            fieldId="event-status"
+            hint="Status mengatur tampilan event; jadwal menentukan waktunya."
           >
-            {input('title', 'Nama event', 'text', true, 'Nama yang akan dilihat peserta.')}
+            <select
+              id="event-status"
+              className={adminInputClass}
+              name="status"
+              value={values.status}
+              onChange={(changeEvent) => updateValue('status', changeEvent.target.value)}
+            >
+              {statusOptions.map((status) => (
+                <option key={status.value} value={status.value}>
+                  {status.label}
+                </option>
+              ))}
+            </select>
+          </AdminField>
+        </AdminFormSection>
+
+        {!event ? (
+          <AdminFormSection
+            title="Assessment & kapasitas"
+            description="Pilih assessment siap pakai dan batas peserta untuk sesi pertama."
+          >
+            <div className="sm:col-span-2">
+              <AssessmentSelector
+                options={options}
+                selectedId={exam}
+                onSelect={(id) => {
+                  setExam(id)
+                  setFormError('')
+                }}
+                name="next_exam_id"
+                total={total}
+                page={page}
+                defaultDomain={program}
+              />
+            </div>
             {input(
-              'code',
-              'Kode event',
-              'text',
+              'capacity',
+              'Batas peserta sesi pertama',
+              'number',
               true,
-              'Gunakan kode singkat agar admin mudah menemukan event.',
+              'Jumlah maksimal peserta pada sesi assessment pertama.',
             )}
+          </AdminFormSection>
+        ) : null}
+
+        <AdminFormSection
+          title="Jadwal event"
+          description="Atur waktu mulai dan berakhir dalam WIB. Waktu berakhir harus setelah waktu mulai."
+        >
+          {input('starts_at', 'Waktu mulai', 'datetime-local', true)}
+          {input('ends_at', 'Waktu berakhir', 'datetime-local', true)}
+          <div className="flex flex-wrap items-center gap-1.5 sm:col-span-2">
+            <span className="mr-1 text-xs font-medium text-muted-foreground">Isi cepat:</span>
+            <button
+              type="button"
+              onClick={() => {
+                const tomorrow = wibDateStr(1)
+                updateValue('starts_at', `${tomorrow}T08:00`)
+                updateValue('ends_at', `${tomorrow}T17:00`)
+              }}
+              className="rounded-md border border-border bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground transition hover:border-primary hover:text-foreground"
+            >
+              Besok 08:00–17:00
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const { sat, sun } = nextWeekendDates()
+                updateValue('starts_at', `${sat}T08:00`)
+                updateValue('ends_at', `${sun}T21:00`)
+              }}
+              className="rounded-md border border-border bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground transition hover:border-primary hover:text-foreground"
+            >
+              Akhir pekan ini
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                updateValue('starts_at', `${wibDateStr(0)}T08:00`)
+                updateValue('ends_at', `${wibDateStr(7)}T21:00`)
+              }}
+              className="rounded-md border border-border bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground transition hover:border-primary hover:text-foreground"
+            >
+              7 hari
+            </button>
+          </div>
+        </AdminFormSection>
+
+        <details
+          open={hasOptionalDetails || undefined}
+          className="rounded-lg border border-border bg-card p-5"
+        >
+          <summary className="cursor-pointer select-none text-sm font-semibold text-foreground">
+            Pengaturan tambahan (opsional) — deskripsi, flyer & jendela pendaftaran
+          </summary>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <AdminField
               label="Deskripsi event"
               fieldId="event-description"
@@ -276,7 +325,7 @@ export default function EventWorkflowForm({
                 className={`${adminInputClass} min-h-24 py-2`}
                 name="description"
                 defaultValue={event?.description || ''}
-                onChange={() => setStepError('')}
+                onChange={() => setFormError('')}
               />
             </AdminField>
             <AdminField
@@ -284,7 +333,7 @@ export default function EventWorkflowForm({
               fieldId="event-flyer"
               hint="Opsional. Tautan gambar harus dapat diakses."
               as="div"
-              className="min-w-0"
+              className="min-w-0 sm:col-span-2"
             >
               <input
                 id="event-flyer"
@@ -294,7 +343,7 @@ export default function EventWorkflowForm({
                 value={flyerUrl}
                 onChange={(e) => {
                   setFlyerUrl(e.target.value)
-                  setStepError('')
+                  setFormError('')
                 }}
               />
               {/^https?:\/\//i.test(flyerUrl.trim()) ? (
@@ -308,58 +357,6 @@ export default function EventWorkflowForm({
                 </div>
               ) : null}
             </AdminField>
-            <AdminField
-              label="Status event"
-              fieldId="event-status"
-              hint="Status mengatur tampilan event; jadwal menentukan waktunya."
-            >
-              <select
-                id="event-status"
-                className={adminInputClass}
-                name="status"
-                value={values.status}
-                onChange={(event) => updateValue('status', event.target.value)}
-              >
-                {statusOptions.map((status) => (
-                  <option key={status.value} value={status.value}>
-                    {status.label}
-                  </option>
-                ))}
-              </select>
-            </AdminField>
-          </AdminFormSection>
-        </div>
-
-        <div hidden={!event && activeStep !== 1}>
-          {!event && (
-            <AdminFormSection
-              title="Assessment & akses"
-              description="Assessment dari halaman sebelumnya dipilih otomatis. Pilih assessment yang siap digunakan."
-            >
-              <div className="sm:col-span-2">
-                <AssessmentSelector
-                  options={options}
-                  selectedId={exam}
-                  onSelect={(id) => {
-                    setExam(id)
-                    setStepError('')
-                  }}
-                  name="next_exam_id"
-                  total={total}
-                  page={page}
-                  defaultDomain={program}
-                />
-              </div>
-            </AdminFormSection>
-          )}
-          <AdminFormSection
-            title="Pendaftaran"
-            description={
-              event
-                ? 'Atur periode pendaftaran. Ubah batas peserta pada tiap sesi di tab Sesi & assessment.'
-                : 'Tentukan periode pendaftaran dan batas peserta sesi assessment pertama.'
-            }
-          >
             {input(
               'registration_start',
               'Pendaftaran dibuka',
@@ -374,147 +371,18 @@ export default function EventWorkflowForm({
               false,
               'Pilih waktu sebelum event berakhir.',
             )}
-            {!event &&
-              input(
-                'capacity',
-                'Batas peserta sesi pertama',
-                'number',
-                true,
-                'Jumlah maksimal peserta pada sesi assessment pertama.',
-              )}
-          </AdminFormSection>
-        </div>
+          </div>
+        </details>
 
-        <div hidden={!event && activeStep !== 2}>
-          <AdminFormSection
-            title="Jadwal event"
-            description="Atur waktu mulai dan berakhir dalam WIB. Waktu berakhir harus setelah waktu mulai."
-          >
-            {input('starts_at', 'Waktu mulai', 'datetime-local', true)}
-            {input('ends_at', 'Waktu berakhir', 'datetime-local', true)}
-            <div className="flex flex-wrap items-center gap-1.5 sm:col-span-2">
-              <span className="mr-1 text-xs font-medium text-muted-foreground">Isi cepat:</span>
-              <button
-                type="button"
-                onClick={() => {
-                  const tomorrow = wibDateStr(1)
-                  updateValue('starts_at', `${tomorrow}T08:00`)
-                  updateValue('ends_at', `${tomorrow}T17:00`)
-                }}
-                className="rounded-md border border-border bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground transition hover:border-primary hover:text-foreground"
-              >
-                Besok 08:00–17:00
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const { sat, sun } = nextWeekendDates()
-                  updateValue('starts_at', `${sat}T08:00`)
-                  updateValue('ends_at', `${sun}T21:00`)
-                }}
-                className="rounded-md border border-border bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground transition hover:border-primary hover:text-foreground"
-              >
-                Sabtu–Minggu depan
-              </button>
-              {values.starts_at ? (
-                <button
-                  type="button"
-                  onClick={() => updateValue('registration_end', values.starts_at)}
-                  className="rounded-md border border-border bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground transition hover:border-primary hover:text-foreground"
-                >
-                  Samakan tutup pendaftaran dgn mulai
-                </button>
-              ) : null}
-            </div>
-          </AdminFormSection>
-        </div>
-
-        <div hidden={Boolean(event) || activeStep !== 3}>
-          <AdminFormSection
-            title="Tinjau event"
-            description="Pastikan identitas, assessment, akses, dan jadwal sudah benar sebelum menyimpan."
-          >
-            <dl className="grid gap-x-8 gap-y-4 rounded-md border border-border bg-card p-4 text-sm sm:grid-cols-2">
-              {[
-                ['Nama event', values.title || 'Belum diisi'],
-                ['Kode event', values.code || 'Belum diisi'],
-                ['Status', adminEventStatusLabel(values.status)],
-                [
-                  'Assessment',
-                  assessment?.title ||
-                    assessmentSummary ||
-                    (event ? 'Assessment diatur melalui sesi' : 'Belum dipilih'),
-                ],
-                [
-                  'Pendaftaran',
-                  `${values.registration_start || 'Dibuka segera'} — ${values.registration_end || 'Sampai event berakhir'}`,
-                ],
-                [
-                  'Jadwal',
-                  `${values.starts_at || 'Belum diatur'} — ${values.ends_at || 'Belum diatur'} WIB`,
-                ],
-                [
-                  'Kapasitas',
-                  event
-                    ? 'Mengikuti kapasitas sesi'
-                    : `${values.capacity || 'Belum diatur'} peserta`,
-                ],
-              ].map(([label, value]) => (
-                <div key={label}>
-                  <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
-                  <dd className="mt-1 break-words font-medium text-foreground">{value}</dd>
-                </div>
-              ))}
-            </dl>
-            {stepError && (
-              <p
-                id="event-form-error"
-                role="alert"
-                className="mt-4 text-sm font-medium text-danger"
-              >
-                {stepError}
-              </p>
-            )}
-          </AdminFormSection>
-        </div>
-
-        {stepError && (Boolean(event) || activeStep !== 3) && (
-          <p id="event-form-error" role="alert" className="-mt-3 text-sm font-medium text-danger">
-            {stepError}
+        {formError ? (
+          <p id="event-form-error" role="alert" className="-mt-2 text-sm font-medium text-danger">
+            {formError}
           </p>
-        )}
+        ) : null}
 
-        {event ? (
-          <AdminFormActions cancelHref={returnTo}>
-            <AdminSubmitButton>Simpan perubahan</AdminSubmitButton>
-          </AdminFormActions>
-        ) : (
-          <AdminFormActions cancelHref={returnTo}>
-            {activeStep > 0 && (
-              <button
-                type="button"
-                className={adminSecondaryButtonClass}
-                onClick={() => {
-                  setStepError('')
-                  setActiveStep((step) => step - 1)
-                }}
-              >
-                Kembali
-              </button>
-            )}
-            {activeStep < steps.length - 1 ? (
-              <button
-                type="button"
-                className="admin-action inline-flex min-h-8 items-center justify-center rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                onClick={() => goToStep(activeStep + 1)}
-              >
-                Lanjut
-              </button>
-            ) : (
-              <AdminSubmitButton>Buat Event</AdminSubmitButton>
-            )}
-          </AdminFormActions>
-        )}
+        <AdminFormActions cancelHref={returnTo}>
+          <AdminSubmitButton>{event ? 'Simpan perubahan' : 'Simpan Event'}</AdminSubmitButton>
+        </AdminFormActions>
       </form>
     </div>
   )

@@ -6,14 +6,13 @@ import {
   AdminBadge,
   AdminField,
   adminInputClass,
-  adminPrimaryButtonClass,
   adminSecondaryButtonClass,
 } from '@/components/admin/AdminUi'
 import { AdminFormActions } from '@/components/admin/forms/AdminFormActions'
 import { AdminFormSection } from '@/components/admin/forms/AdminFormSection'
 import { adminExamTypeLabel, adminStatusLabel } from '@/lib/admin-format'
 import { isTkaTokenAssessment } from '@/src/tka/context'
-import { Pencil, Save } from 'lucide-react'
+import { RotateCcw, Save } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
 export type ExamFormExam = {
@@ -68,7 +67,6 @@ export default function AssessmentForm({
   closeHref,
   returnTo,
   canActivate = false,
-  defaultEditing = false,
 }: {
   action: (formData: FormData) => void | Promise<void>
   program: string
@@ -87,7 +85,6 @@ export default function AssessmentForm({
   closeHref: string
   returnTo?: string
   canActivate?: boolean
-  defaultEditing?: boolean
 }) {
   const typeById = useMemo(() => new Map(examTypes.map((type) => [type.id, type])), [examTypes])
   const editedTypeCode = editedExam ? (typeById.get(editedExam.exam_type_id)?.code ?? '') : ''
@@ -124,7 +121,6 @@ export default function AssessmentForm({
   const [questionCount, setQuestionCount] = useState(Math.max(1, initialQuestionCount))
   const [manualTitle, setManualTitle] = useState(Boolean(editedExam?.title))
   const [title, setTitle] = useState(editedExam?.title ?? '')
-  const [isEditing, setIsEditing] = useState(!editedExam || defaultEditing)
   const isDrill = examTypeCode === 'DRILL'
   const needsManualDrillSelection = Boolean(
     isDrill && editedExam && editedSection && !drillRule && !initialNode,
@@ -479,7 +475,7 @@ export default function AssessmentForm({
       {editedExam ? (
         <div className="flex flex-wrap justify-end gap-2 pt-2">
           <button
-            type="button"
+            type="reset"
             className={adminSecondaryButtonClass}
             onClick={() => {
               setExamTypeCode(editedTypeCode || examTypes[0]?.code || 'FULL_TRYOUT')
@@ -489,10 +485,10 @@ export default function AssessmentForm({
               setTokenCost(String(editedExam.token_cost ?? (requiresTkaToken ? 1 : 0)))
               setManualTitle(Boolean(editedExam.title))
               setTitle(editedExam.title)
-              setIsEditing(false)
             }}
           >
-            Batal
+            <RotateCcw size={15} />
+            Reset
           </button>
           <AdminSubmitButton disabled={poolTooSmall || (isDrill && !selectedNode)}>
             <Save size={16} />
@@ -509,111 +505,6 @@ export default function AssessmentForm({
       )}
     </form>
   )
-
-  if (editedExam && !isEditing) {
-    const subject = subjects.find(
-      (item) => item.id === (drillRule?.subjectId ?? editedSection?.subjectId),
-    )
-    const questionCountLabel = editedSection?.questionCount ?? drillRule?.questionCount
-    const accessLabel =
-      {
-        FREE: 'Gratis',
-        FREEMIUM: 'Freemium',
-        PREMIUM: 'Premium',
-      }[editedExam.access_type.toUpperCase()] ?? editedExam.access_type
-
-    return (
-      <div className="flex w-full flex-col gap-4">
-        <section className="rounded-lg border border-border bg-card p-5">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-            <div>
-              <p className="text-sm font-medium text-muted-foreground">Identitas assessment</p>
-              <h2 className="mt-1 text-lg font-semibold text-foreground">{editedExam.title}</h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {adminExamTypeLabel(editedTypeCode)}
-              </p>
-            </div>
-            <button
-              type="button"
-              className={adminPrimaryButtonClass}
-              onClick={() => setIsEditing(true)}
-            >
-              <Pencil size={16} />
-              Edit konfigurasi
-            </button>
-          </div>
-        </section>
-
-        {isDrill ? (
-          <section className="rounded-lg border border-border bg-card p-5">
-            <h2 className="text-sm font-semibold text-foreground">Sumber soal Drill</h2>
-            <dl className="mt-4 grid gap-4 sm:grid-cols-3">
-              <div>
-                <dt className="text-xs text-muted-foreground">Subtes</dt>
-                <dd className="mt-1 text-sm font-medium text-foreground">
-                  {subject ? `${subject.code} · ${subject.name}` : 'Belum dipilih'}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted-foreground">Submateri</dt>
-                <dd className="mt-1 text-sm font-medium text-foreground">
-                  {selectedNode?.name ?? editedSection?.title ?? 'Belum dipilih'}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted-foreground">Jumlah soal</dt>
-                <dd className="mt-1 text-sm font-medium text-foreground">
-                  {questionCountLabel ?? 'Belum ditentukan'}
-                </dd>
-              </div>
-            </dl>
-          </section>
-        ) : null}
-
-        <section className="rounded-lg border border-border bg-card p-5">
-          <h2 className="text-sm font-semibold text-foreground">
-            Pengerjaan, akses, dan ketersediaan
-          </h2>
-          <dl className="mt-4 grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
-            <div>
-              <dt className="text-xs text-muted-foreground">Durasi</dt>
-              <dd className="mt-1 text-sm font-medium text-foreground">
-                {editedExam.duration_seconds == null
-                  ? 'Tidak dibatasi'
-                  : `${Math.ceil(editedExam.duration_seconds / 60)} menit`}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted-foreground">Batas percobaan</dt>
-              <dd className="mt-1 text-sm font-medium text-foreground">
-                {editedExam.attempt_limit ?? 'Tidak dibatasi'}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted-foreground">Urutan soal</dt>
-              <dd className="mt-1 text-sm font-medium text-foreground">
-                {editedExam.question_order === 'random' ? 'Acak' : 'Tetap'}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted-foreground">Model akses</dt>
-              <dd className="mt-1 text-sm font-medium text-foreground">{accessLabel}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted-foreground">Biaya token</dt>
-              <dd className="mt-1 text-sm font-medium text-foreground">{editedExam.token_cost}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted-foreground">Status assessment</dt>
-              <dd className="mt-1 text-sm font-medium text-foreground">
-                {adminStatusLabel(editedExam.status)}
-              </dd>
-            </div>
-          </dl>
-        </section>
-      </div>
-    )
-  }
 
   return form
 }

@@ -51,11 +51,15 @@ describe('Admin UI flows audit', () => {
     expect(html).toContain('110 mnt')
   })
 
-  it('AccessWorkspace memakai LIST_PAGE_SIZE untuk pagination, bebas typo, dan punya breadcrumbs', () => {
+  it('AccessWorkspace memakai LIST_PAGE_SIZE untuk pagination, tabs section, bebas typo, dan punya breadcrumbs', () => {
     const source = readRepoFile('components/admin/domain/users/AccessWorkspace.tsx')
     expect(source).toContain('AdminBreadcrumbs')
-    expect(source).toContain('wallets.total,\n              LIST_PAGE_SIZE')
-    expect(source).toContain('entitlements.total,\n              LIST_PAGE_SIZE')
+    expect(source).toContain('AdminTabs')
+    expect(source).toContain("activeSection === 'wallets'")
+    expect(source).toContain("activeSection === 'vouchers'")
+    expect(source).toContain("activeSection === 'entitlements'")
+    expect(source).toMatch(/wallets\.total,\s*LIST_PAGE_SIZE/)
+    expect(source).toMatch(/entitlements\.total,\s*LIST_PAGE_SIZE/)
     expect(source).not.toContain('mem bolehkannya')
   })
 
@@ -67,10 +71,13 @@ describe('Admin UI flows audit', () => {
     expect(monitoringIndex).toBeGreaterThan(resultsIndex)
   })
 
-  it('ReviewQuestionWorkspace tidak menyembunyikan tombol klaim saat admin punya permission assign', () => {
+  it('ReviewQuestionWorkspace mendukung klaim dan review langsung 1-klik (auto_claim)', () => {
     const source = readRepoFile('components/admin/domain/content/ReviewQuestionWorkspace.tsx')
+    const actionSource = readRepoFile('app/actions/content-review.ts')
     expect(source).toContain('canClaim')
     expect(source).not.toContain('canClaim && !canAssignOthers')
+    expect(source).toContain('autoClaim={!canReview && canClaim}')
+    expect(actionSource).toContain("text(form, 'auto_claim') === '1'")
   })
 
   it('MonitoringWorkspace menyediakan quick picker tanpa menghilangkan tautan Event/Instansi', () => {
@@ -84,5 +91,26 @@ describe('Admin UI flows audit', () => {
     const source = readRepoFile('components/admin/QuestionOptionsEditor.tsx')
     expect(source).toContain("questionType !== 'single_choice'")
     expect(source).toContain('onChangeRef.current')
+  })
+
+  it('Form admin utama sudah disederhanakan tanpa wizard bertahap, review gate, atau view read-only ganda', () => {
+    const eventForm = readRepoFile('components/admin/EventWorkflowForm.tsx')
+    expect(eventForm).not.toContain('Tahapan pembuatan event')
+    expect(eventForm).not.toContain('activeStep')
+
+    const batchExamPanel = readRepoFile('components/admin/BatchExamPanel.tsx')
+    expect(batchExamPanel).not.toContain('Review Penugasan')
+    expect(batchExamPanel).toContain('Jadwalkan assessment')
+
+    const assessmentForm = readRepoFile('components/admin/domain/assessment/AssessmentForm.tsx')
+    expect(assessmentForm).not.toContain('Edit konfigurasi')
+
+    const settings = readRepoFile('components/admin/domain/settings/SettingsWorkspace.tsx')
+    expect(settings).toContain('upsertFeatureFlagAction')
+    expect(settings).toContain('Pengaturan baru')
+    expect(settings).toContain('Katalog fitur (rujukan)')
+
+    const overview = readRepoFile('app/admin/AdminOverview.tsx')
+    expect(overview).toContain('Aksi cepat')
   })
 })

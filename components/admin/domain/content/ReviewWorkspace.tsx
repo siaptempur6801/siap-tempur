@@ -263,6 +263,14 @@ export default async function ContentReviewWorkspace({
     : null
 
   const visibleQuestions = data.questions
+  const selectedIndex = selected
+    ? visibleQuestions.findIndex((question) => s(question.id) === s(selected.id))
+    : -1
+  const prevQuestionId = selectedIndex > 0 ? s(visibleQuestions[selectedIndex - 1].id) : undefined
+  const nextQuestionId =
+    selectedIndex >= 0 && selectedIndex < visibleQuestions.length - 1
+      ? s(visibleQuestions[selectedIndex + 1].id)
+      : undefined
   // Angka-angka ini exact (agregat seluruh tabel), bukan hasil menghitung
   // jendela daftar — lihat `countQuestionsByStatus`.
 
@@ -504,29 +512,36 @@ export default async function ContentReviewWorkspace({
                         <option value="hard">Sulit</option>
                       </select>
                     </AdminField>
-                    <AdminField label="Level kognitif">
-                      <input
-                        className={adminInputClass}
-                        name="cognitive_level"
-                        placeholder="application / reasoning"
-                      />
-                    </AdminField>
-                    <AdminField label="Estimasi detik">
-                      <input
-                        className={adminInputClass}
-                        type="number"
-                        min="1"
-                        name="estimated_seconds"
-                        placeholder="60"
-                      />
-                    </AdminField>
-                    <AdminField label="Sumber / referensi">
-                      <input
-                        className={adminInputClass}
-                        name="source_reference"
-                        placeholder="Sumber atau referensi"
-                      />
-                    </AdminField>
+                    <details className="rounded-lg border border-border bg-muted/30 p-4 lg:col-span-2">
+                      <summary className="cursor-pointer select-none text-sm font-semibold text-foreground">
+                        Metadata tambahan (opsional)
+                      </summary>
+                      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                        <AdminField label="Level kognitif">
+                          <input
+                            className={adminInputClass}
+                            name="cognitive_level"
+                            placeholder="application / reasoning"
+                          />
+                        </AdminField>
+                        <AdminField label="Estimasi detik">
+                          <input
+                            className={adminInputClass}
+                            type="number"
+                            min="1"
+                            name="estimated_seconds"
+                            placeholder="60"
+                          />
+                        </AdminField>
+                        <AdminField label="Sumber / referensi" className="sm:col-span-2">
+                          <input
+                            className={adminInputClass}
+                            name="source_reference"
+                            placeholder="Sumber atau referensi"
+                          />
+                        </AdminField>
+                      </div>
+                    </details>
                   </>
                 }
               />
@@ -537,13 +552,7 @@ export default async function ContentReviewWorkspace({
                 placeholder="Tulis alasan jawaban dan konsep yang diuji..."
                 minHeight="min-h-32"
               />
-              <AdminField label="Alasan / catatan perubahan" className="lg:col-span-2">
-                <input
-                  className={adminInputClass}
-                  name="change_reason"
-                  defaultValue="Draf awal dari Reviewer Workspace"
-                />
-              </AdminField>
+              <input type="hidden" name="change_reason" value="Draf awal dari Reviewer Workspace" />
               <div className="flex flex-wrap gap-2 lg:col-span-2">
                 <button className={adminPrimaryButtonClass}>
                   <FilePlus2 size={16} />
@@ -703,6 +712,8 @@ export default async function ContentReviewWorkspace({
             answerMismatch={answerMismatch}
             authorization={authorization}
             batchContext={batchContext}
+            prevQuestionId={prevQuestionId}
+            nextQuestionId={nextQuestionId}
           />
         </div>
       ) : null}

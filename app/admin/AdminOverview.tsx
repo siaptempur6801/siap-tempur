@@ -21,7 +21,7 @@ import { adminLandingPath, resolveAdminPageContext } from '@/lib/admin-nav'
 import { PERMISSIONS } from '@/src/auth/permissions'
 import { getAdminDashboard } from '@/src/services/admin-dashboard.service'
 import { authorizationService } from '@/src/services/authorization.service'
-import { ArrowRight, CalendarDays } from 'lucide-react'
+import { ArrowRight, CalendarDays, Plus } from 'lucide-react'
 import Link from '@/components/admin/navigation/AdminLink'
 
 export default async function AdminOverview({
@@ -165,6 +165,53 @@ export default async function AdminOverview({
                 </Link>
               ),
           )}
+        </section>
+      )}
+      {(data.canExams || data.canEvents || data.canContent) && (
+        <section aria-label="Aksi cepat" className="flex flex-wrap items-center gap-2">
+          <span className="mr-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            Aksi cepat
+          </span>
+          {canManageQuestions ? (
+            <Link
+              className={adminSecondaryButtonClass}
+              href={href('/admin/content/questions', { new: '1' })}
+            >
+              <Plus size={14} aria-hidden="true" />
+              Tambah soal
+            </Link>
+          ) : null}
+          {data.canExams ? (
+            <Link
+              className={adminSecondaryButtonClass}
+              href={href('/admin/assessments', { new: '1' })}
+            >
+              <Plus size={14} aria-hidden="true" />
+              Buat Assessment
+            </Link>
+          ) : null}
+          {data.canEvents ? (
+            <Link className={adminSecondaryButtonClass} href={href('/admin/events', { new: '1' })}>
+              <Plus size={14} aria-hidden="true" />
+              Buat Event
+            </Link>
+          ) : null}
+          {permissions.has(PERMISSIONS.ORGANIZATION_MANAGE) ? (
+            <Link className={adminSecondaryButtonClass} href="/admin/organizations?new=1">
+              <Plus size={14} aria-hidden="true" />
+              Instansi baru
+            </Link>
+          ) : null}
+          {data.canContent ? (
+            <Link className={adminSecondaryButtonClass} href={href('/admin/content/review')}>
+              Antrean Review
+            </Link>
+          ) : null}
+          {permissions.has(PERMISSIONS.ENTITLEMENT_MANAGE) ? (
+            <Link className={adminSecondaryButtonClass} href="/admin/users/access">
+              Akses &amp; token
+            </Link>
+          ) : null}
         </section>
       )}
       {(data.canExams || data.canEvents || data.canContent) && (

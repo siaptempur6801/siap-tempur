@@ -267,7 +267,7 @@ export async function decideContentReviewAction(form: FormData) {
   let failure: unknown = null
   try {
     await validateCsrf()
-    await authorizationService.requirePermission(PERMISSIONS.CONTENT_REVIEW)
+    const authorization = await authorizationService.requirePermission(PERMISSIONS.CONTENT_REVIEW)
     const decision = text(form, 'decision')
     if (!['approve', 'revision_required', 'reject'].includes(decision))
       throw new Error('Keputusan review tidak valid.')
@@ -275,6 +275,13 @@ export async function decideContentReviewAction(form: FormData) {
     if (decision !== 'approve' && !notes) throw new Error('REVIEW_NOTES_REQUIRED')
     if (notes && notes.length > 4000) throw new Error('REVIEW_NOTES_TOO_LONG')
     const client = await createClient()
+    if (text(form, 'auto_claim') === '1') {
+      const { error: claimError } = await client.rpc('assign_question_reviewer', {
+        p_question_id: questionId,
+        p_reviewer_id: authorization.userId,
+      })
+      if (claimError) throw new Error(claimError.message)
+    }
     const { error } = await client.rpc('review_question_stage', {
       p_question_id: questionId,
       p_decision: decision,

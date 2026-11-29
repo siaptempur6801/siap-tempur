@@ -145,29 +145,20 @@ export default async function AdminProductsPanel(props: AdminProductsPanelProps)
                         Lihat
                       </Link>
                       {productStatus !== 'ARCHIVED' ? (
-                        <details className="relative">
-                          <summary className={adminTableActionClass}>Lainnya</summary>
-                          <form
-                            className="absolute right-0 z-10 mt-1 min-w-40 rounded-lg border border-border bg-card p-2 shadow-lg"
-                            action={archiveProductAction}
-                          >
-                            <ContextFields program={program} track={track} />
-                            <input type="hidden" name="id" value={id} />
-                            <input type="hidden" name="return_to" value={returnTo} />
-                            <ConfirmSubmit
-                              message={`Produk “${s(product.name)}” akan diarsipkan.`}
-                              confirmLabel="Arsipkan produk"
-                              trigger={
-                                <button
-                                  type="button"
-                                  className={`${adminSecondaryButtonClass} w-full`}
-                                >
-                                  Arsipkan
-                                </button>
-                              }
-                            />
-                          </form>
-                        </details>
+                        <form action={archiveProductAction}>
+                          <ContextFields program={program} track={track} />
+                          <input type="hidden" name="id" value={id} />
+                          <input type="hidden" name="return_to" value={returnTo} />
+                          <ConfirmSubmit
+                            message={`Produk “${s(product.name)}” akan diarsipkan.`}
+                            confirmLabel="Arsipkan produk"
+                            trigger={
+                              <button type="button" className={adminTableActionClass}>
+                                Arsipkan
+                              </button>
+                            }
+                          />
+                        </form>
                       ) : null}
                     </AdminRowActions>
                   </td>

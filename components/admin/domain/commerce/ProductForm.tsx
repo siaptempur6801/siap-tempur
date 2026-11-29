@@ -5,6 +5,7 @@ import { AdminField, adminInputClass } from '@/components/admin/AdminUi'
 import { AdminFormActions } from '@/components/admin/forms/AdminFormActions'
 import { AdminFormSection } from '@/components/admin/forms/AdminFormSection'
 import ProductAvailabilityFields from '@/components/admin/ProductAvailabilityFields'
+import ProductIdentityFields from '@/components/admin/ProductIdentityFields'
 import { productReadiness } from '@/src/services/admin-content-readiness.service'
 import { Save } from 'lucide-react'
 
@@ -41,26 +42,14 @@ export default async function ProductForm({
         title="Informasi Produk"
         description="Nama dan manfaat yang ditampilkan kepada peserta."
       >
-        <AdminField label="Kode">
-          <input
-            className={adminInputClass}
-            name="code"
-            required
-            defaultValue={s(product?.code)}
-            placeholder={`${program}_${track}_PRODUCT`}
-          />
-        </AdminField>
-        <AdminField label="Nama">
-          <input className={adminInputClass} name="name" required defaultValue={s(product?.name)} />
-        </AdminField>
-        <AdminField label="Deskripsi" className="sm:col-span-2">
-          <textarea
-            className={adminInputClass}
-            name="description"
-            rows={3}
-            defaultValue={s(product?.description)}
-          />
-        </AdminField>
+        <ProductIdentityFields
+          program={program}
+          track={track}
+          defaultCode={s(product?.code)}
+          defaultName={s(product?.name)}
+          defaultDescription={s(product?.description)}
+          isEditing={Boolean(product)}
+        />
       </AdminFormSection>
       <AdminFormSection
         title="Harga & Akses"

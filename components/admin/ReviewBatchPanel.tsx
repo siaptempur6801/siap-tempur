@@ -165,7 +165,7 @@ export default async function ReviewBatchPanel({
 
   return (
     <AdminCard className={cn('overflow-hidden ring-4 ring-blue-50', className)}>
-      <div className="flex flex-col gap-3 border-b border-border bg-gradient-to-r from-blue-50/80 to-white p-5 sm:flex-row sm:items-start sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-border bg-linear-to-r from-blue-50/80 to-white p-5 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <Sparkles className="text-info" size={18} />
@@ -182,27 +182,10 @@ export default async function ReviewBatchPanel({
         {summary.isDone ? <AdminBadge variant="green">Batch selesai terbit</AdminBadge> : null}
       </div>
 
-      <div className="border-b border-border bg-muted/70 px-5 py-4">
-        <h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-          Apa ini?
-        </h3>
-        <ul className="mt-2 grid gap-2 text-xs font-medium leading-5 text-muted-foreground sm:grid-cols-3 sm:gap-4">
-          <li>
-            <b className="text-foreground">Jalur cepat satu batch.</b> Tiga langkah, satu klik per
-            tahap — menggantikan alur satu-form-per-soal yang butuh ratusan klik untuk satu set
-            tryout.
-          </li>
-          <li>
-            <b className="text-foreground">Keputusan tetap milik Anda.</b> Tidak ada status yang
-            ditembus dan tidak ada persetujuan otomatis; Setujui/Revisi/Tolak selalu diklik
-            eksplisit dan tetap lewat aturan resmi (permission, author ≠ reviewer, penjaga
-            workflow).
-          </li>
-          <li>
-            <b className="text-foreground">Hanya batch ini.</b> Yang tersentuh hanya soal berpenanda
-            batch ini yang ditugaskan kepada Anda; soal lain di antrean tidak ikut berubah.
-          </li>
-        </ul>
+      <div className="border-b border-border bg-muted/70 px-5 py-3 text-xs font-medium text-muted-foreground">
+        <span className="font-semibold text-foreground">Apa ini?</span> Menghimpun hingga ratusan
+        soal dalam batch <code className="font-mono">{batch}</code> menjadi tiga langkah satu klik
+        dengan tetap menegakkan permission, aturan author ≠ reviewer, dan status alur kerja resmi.
       </div>
 
       <div className="grid gap-4 p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">

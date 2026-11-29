@@ -31,7 +31,7 @@ import {
 import { serializeOptionRows } from '@/lib/question-options'
 import { cn } from '@/lib/utils'
 import type { contentReviewService } from '@/src/services/content-review.service'
-import { ArrowLeft, Send, ShieldCheck, UserCheck } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Send, ShieldCheck, UserCheck } from 'lucide-react'
 import Link from '@/components/admin/navigation/AdminLink'
 import {
   HiddenContext,
@@ -69,6 +69,8 @@ type ReviewQuestionWorkspaceProps = {
   answerMismatch: { marked: string; stated: string } | null
   authorization: { userId: string }
   batchContext: boolean
+  prevQuestionId?: string
+  nextQuestionId?: string
 }
 
 export default function ReviewQuestionWorkspace({
@@ -93,6 +95,8 @@ export default function ReviewQuestionWorkspace({
   answerMismatch,
   authorization,
   batchContext,
+  prevQuestionId,
+  nextQuestionId,
 }: ReviewQuestionWorkspaceProps) {
   return (
     <section
@@ -106,13 +110,33 @@ export default function ReviewQuestionWorkspace({
     >
       {selected ? (
         <div className="flex w-full flex-wrap items-center justify-between gap-3 xl:col-span-2">
-          <Link
-            href={workspaceHref({ ...params, program, track }, { question: undefined })}
-            className={adminSecondaryButtonClass}
-          >
-            <ArrowLeft size={16} />
-            {batchContext ? 'Kembali ke review massal' : 'Kembali ke antrean'}
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href={workspaceHref({ ...params, program, track }, { question: undefined })}
+              className={adminSecondaryButtonClass}
+            >
+              <ArrowLeft size={16} />
+              {batchContext ? 'Kembali ke review massal' : 'Kembali ke antrean'}
+            </Link>
+            {prevQuestionId ? (
+              <Link
+                href={workspaceHref({ ...params, program, track }, { question: prevQuestionId })}
+                className={adminSecondaryButtonClass}
+              >
+                <ArrowLeft size={15} />
+                Sebelumnya
+              </Link>
+            ) : null}
+            {nextQuestionId ? (
+              <Link
+                href={workspaceHref({ ...params, program, track }, { question: nextQuestionId })}
+                className={adminSecondaryButtonClass}
+              >
+                Berikutnya
+                <ArrowRight size={15} />
+              </Link>
+            ) : null}
+          </div>
           <a
             href="#review-actions"
             className="inline-flex min-h-11 items-center text-sm font-semibold text-info hover:underline xl:hidden"
@@ -372,13 +396,14 @@ export default function ReviewQuestionWorkspace({
                   </p>
                 ) : null}
 
-                {canReview ? (
+                {canReview || canClaim ? (
                   <ReviewDecisionForm
                     questionId={s(selected.id)}
                     workspaceReturnTo={workspaceHref({ ...params, program, track })}
                     returnTo={params.returnTo}
                     program={program}
                     track={track}
+                    autoClaim={!canReview && canClaim}
                   />
                 ) : null}
 
@@ -486,58 +511,65 @@ export default function ReviewQuestionWorkspace({
                               <option value="hard">Sulit</option>
                             </select>
                           </AdminField>
-                          <AdminField label="Level kognitif">
-                            <input
-                              className={adminInputClass}
-                              name="cognitive_level"
-                              defaultValue={s(selected.cognitive_level)}
-                            />
-                          </AdminField>
-                          <AdminField label="Estimasi detik">
-                            <input
-                              className={adminInputClass}
-                              type="number"
-                              min="1"
-                              name="estimated_seconds"
-                              defaultValue={s(selected.estimated_seconds)}
-                            />
-                          </AdminField>
-                          <AdminField label="Sumber / referensi">
-                            <input
-                              className={adminInputClass}
-                              name="source_reference"
-                              defaultValue={s(selected.source_reference)}
-                            />
-                          </AdminField>
-                          <AdminField label="Stimulus">
-                            <select
-                              className={adminInputClass}
-                              name="stimulus_id"
-                              defaultValue={s(selected.stimulus_id)}
-                            >
-                              <option value="">Tanpa stimulus</option>
-                              {data.stimulusCandidates.map((stimulus) => (
-                                <option key={s(stimulus.id)} value={s(stimulus.id)}>
-                                  {s(stimulus.stimulus_code)} ·{' '}
-                                  {s(stimulus.title) || s(stimulus.content).slice(0, 60)}
-                                </option>
-                              ))}
-                            </select>
-                          </AdminField>
-                          <AdminField label="Materi utama">
-                            <select
-                              className={adminInputClass}
-                              name="knowledge_node_id"
-                              defaultValue={primaryNode ? s(primaryNode.knowledge_node_id) : ''}
-                            >
-                              <option value="">Belum dipetakan</option>
-                              {data.subjectKnowledgeNodes.map((node) => (
-                                <option key={s(node.id)} value={s(node.id)}>
-                                  {'—'.repeat(Math.min(n(node.depth), 4))} {s(node.name)}
-                                </option>
-                              ))}
-                            </select>
-                          </AdminField>
+                          <details className="rounded-lg border border-border bg-muted/30 p-4 lg:col-span-2">
+                            <summary className="cursor-pointer select-none text-sm font-semibold text-foreground">
+                              Metadata tambahan (opsional)
+                            </summary>
+                            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                              <AdminField label="Level kognitif">
+                                <input
+                                  className={adminInputClass}
+                                  name="cognitive_level"
+                                  defaultValue={s(selected.cognitive_level)}
+                                />
+                              </AdminField>
+                              <AdminField label="Estimasi detik">
+                                <input
+                                  className={adminInputClass}
+                                  type="number"
+                                  min="1"
+                                  name="estimated_seconds"
+                                  defaultValue={s(selected.estimated_seconds)}
+                                />
+                              </AdminField>
+                              <AdminField label="Sumber / referensi" className="sm:col-span-2">
+                                <input
+                                  className={adminInputClass}
+                                  name="source_reference"
+                                  defaultValue={s(selected.source_reference)}
+                                />
+                              </AdminField>
+                              <AdminField label="Stimulus">
+                                <select
+                                  className={adminInputClass}
+                                  name="stimulus_id"
+                                  defaultValue={s(selected.stimulus_id)}
+                                >
+                                  <option value="">Tanpa stimulus</option>
+                                  {data.stimulusCandidates.map((stimulus) => (
+                                    <option key={s(stimulus.id)} value={s(stimulus.id)}>
+                                      {s(stimulus.stimulus_code)} ·{' '}
+                                      {s(stimulus.title) || s(stimulus.content).slice(0, 60)}
+                                    </option>
+                                  ))}
+                                </select>
+                              </AdminField>
+                              <AdminField label="Materi utama">
+                                <select
+                                  className={adminInputClass}
+                                  name="knowledge_node_id"
+                                  defaultValue={primaryNode ? s(primaryNode.knowledge_node_id) : ''}
+                                >
+                                  <option value="">Belum dipetakan</option>
+                                  {data.subjectKnowledgeNodes.map((node) => (
+                                    <option key={s(node.id)} value={s(node.id)}>
+                                      {'—'.repeat(Math.min(n(node.depth), 4))} {s(node.name)}
+                                    </option>
+                                  ))}
+                                </select>
+                              </AdminField>
+                            </div>
+                          </details>
                         </>
                       }
                     />
@@ -548,13 +580,11 @@ export default function ReviewQuestionWorkspace({
                       defaultValue={s(data.explanation?.content)}
                       minHeight="min-h-32"
                     />
-                    <AdminField label="Alasan perubahan" className="lg:col-span-2">
-                      <input
-                        className={adminInputClass}
-                        name="change_reason"
-                        defaultValue="Pembaruan dari Reviewer Workspace"
-                      />
-                    </AdminField>
+                    <input
+                      type="hidden"
+                      name="change_reason"
+                      value="Pembaruan dari Reviewer Workspace"
+                    />
                     <div className="flex justify-end border-t border-border pt-4 lg:col-span-2">
                       <button className={adminPrimaryButtonClass}>Simpan perubahan</button>
                     </div>

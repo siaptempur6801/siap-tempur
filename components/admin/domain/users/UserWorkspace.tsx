@@ -75,19 +75,19 @@ export default async function UserDetailPage({
     href = `/admin/users/${userId}`,
     name = user.full_name || user.display_name || 'Pengguna'
   const tabs = [
-    { id: 'profile', label: 'Profil', allowed: true },
-    { id: 'roles', label: 'Peran & izin', allowed: canRead },
-    { id: 'entitlements', label: 'Akses', allowed: canAccess },
-    { id: 'orders', label: 'Pesanan', allowed: canOrders },
-    { id: 'activity', label: 'Aktivitas', allowed: canRead },
+    { id: 'profile', label: 'Profil & Peran', allowed: true },
+    { id: 'entitlements', label: 'Token & Akses', allowed: canAccess },
+    { id: 'orders', label: 'Pesanan & Aktivitas', allowed: canOrders || canRead },
   ].filter((t) => t.allowed)
-  const tab = tabs.some((t) => t.id === query.tab) ? query.tab! : 'profile'
+  const normalizedTab =
+    query.tab === 'roles' ? 'profile' : query.tab === 'activity' ? 'orders' : query.tab
+  const tab = tabs.some((t) => t.id === normalizedTab) ? normalizedTab! : 'profile'
   const [identity, access, roles, orders, activity] = await Promise.all([
     tab === 'profile' && canRead ? getAdminUserIdentity(userId) : null,
     tab === 'entitlements' && canAccess ? getAdminUserAccess(userId) : null,
-    tab === 'roles' && canRead ? getAdminUserRoles(userId) : null,
+    tab === 'profile' && canRead ? getAdminUserRoles(userId) : null,
     tab === 'orders' && canOrders ? listAdminOrders({ user: userId, page: query.page }) : null,
-    tab === 'activity' && canRead ? getAdminUserActivity(userId) : null,
+    tab === 'orders' && canRead ? getAdminUserActivity(userId) : null,
   ])
   const self = `${href}?${new URLSearchParams({ tab, returnTo: back, ...(query.page ? { page: query.page } : {}) })}`
   return (
@@ -132,7 +132,7 @@ export default async function UserDetailPage({
       {tab === 'profile' && actor.permissions.includes(PERMISSIONS.USER_MANAGE) && (
         <UserAccessForms userId={userId} status={user.status} returnTo={self} mode="status" />
       )}
-      {tab === 'roles' && actor.permissions.includes(PERMISSIONS.ROLE_MANAGE) && (
+      {tab === 'profile' && actor.permissions.includes(PERMISSIONS.ROLE_MANAGE) && (
         <UserAccessForms
           userId={userId}
           assignedRoles={roles?.map((r) => r.code)}

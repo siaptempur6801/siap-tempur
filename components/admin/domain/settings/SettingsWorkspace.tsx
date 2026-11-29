@@ -273,13 +273,42 @@ export default async function AdminSettingsPage({
                     </details>
                   ) : null}
                 </div>
-                <Link
-                  className={adminTableActionClass}
-                  href={`/admin/settings?flag=${flag.id}#flag-editor`}
-                  aria-label={`Ubah flag ${flag.key || flag.id}`}
-                >
-                  Ubah
-                </Link>
+                <div className="flex shrink-0 flex-wrap items-center gap-2">
+                  <form action={upsertFeatureFlagAction}>
+                    <input type="hidden" name="flag_id" value={flag.id} />
+                    <input type="hidden" name="key" value={flag.key} />
+                    <input type="hidden" name="name" value={flag.name} />
+                    <input
+                      type="hidden"
+                      name="rollout_percentage"
+                      value={flag.rollout_percentage}
+                    />
+                    <input type="hidden" name="enabled" value={flag.enabled ? 'false' : 'on'} />
+                    {flag.enabled ? (
+                      <ConfirmSubmit
+                        message={`Nonaktifkan feature flag "${flag.key}"?`}
+                        detail="Fitur yang dikendalikan flag ini langsung berhenti berlaku."
+                        confirmLabel="Nonaktifkan"
+                        trigger={
+                          <button type="button" className={adminSecondaryButtonClass}>
+                            Nonaktifkan
+                          </button>
+                        }
+                      />
+                    ) : (
+                      <AdminSubmitButton variant="secondary" pendingLabel="Mengaktifkan...">
+                        Aktifkan
+                      </AdminSubmitButton>
+                    )}
+                  </form>
+                  <Link
+                    className={adminTableActionClass}
+                    href={`/admin/settings?flag=${flag.id}#flag-editor`}
+                    aria-label={`Ubah flag ${flag.key || flag.id}`}
+                  >
+                    Ubah
+                  </Link>
+                </div>
               </div>
             ))}
           </div>
@@ -288,46 +317,51 @@ export default async function AdminSettingsPage({
 
       {/* -------------------------------------------- katalog fitur (rujukan) */}
       <AdminCard className="overflow-hidden">
-        <div className="border-b border-border p-5">
-          <AdminSectionHeading
-            title="Katalog fitur"
-            description="Daftar fitur akses yang dapat dimiliki pengguna melalui entitlement. Hanya-baca: kode fitur dirujuk langsung oleh aplikasi."
-          />
-        </div>
-        <AdminDataTable
-          caption="Katalog fitur"
-          className="min-w-[750px]"
-          empty={
-            !settings.features.length
-              ? { title: 'Belum ada fitur', description: 'Katalog fitur masih kosong.' }
-              : undefined
-          }
-        >
-          <thead className={adminTableHeadClass}>
-            <tr>
-              {['Fitur', 'Deskripsi', 'Pemilik akses'].map((label) => (
-                <AdminTh key={label}>{label}</AdminTh>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {settings.features.map((feature) => (
-              <tr key={feature.id}>
-                <td className="font-medium">
-                  {feature.name}
-                  <details className="mt-1 text-xs text-muted-foreground">
-                    <summary className="cursor-pointer">Kode fitur</summary>
-                    <code>{feature.code}</code>
-                  </details>
-                </td>
-                <td className="max-w-md text-xs text-muted-foreground">
-                  {feature.description || '—'}
-                </td>
-                <td>{feature.entitlements}</td>
-              </tr>
-            ))}
-          </tbody>
-        </AdminDataTable>
+        <details className="group">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-5 [&::-webkit-details-marker]:hidden">
+            <AdminSectionHeading
+              title="Katalog fitur (rujukan)"
+              description={`${settings.features.length} fitur terdaftar yang dirujuk langsung oleh entitlement aplikasi (hanya-baca).`}
+            />
+            <span className={adminSecondaryButtonClass}>Lihat daftar</span>
+          </summary>
+          <div className="border-t border-border">
+            <AdminDataTable
+              caption="Katalog fitur"
+              className="min-w-[750px]"
+              empty={
+                !settings.features.length
+                  ? { title: 'Belum ada fitur', description: 'Katalog fitur masih kosong.' }
+                  : undefined
+              }
+            >
+              <thead className={adminTableHeadClass}>
+                <tr>
+                  {['Fitur', 'Deskripsi', 'Pemilik akses'].map((label) => (
+                    <AdminTh key={label}>{label}</AdminTh>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {settings.features.map((feature) => (
+                  <tr key={feature.id}>
+                    <td className="font-medium">
+                      {feature.name}
+                      <details className="mt-1 text-xs text-muted-foreground">
+                        <summary className="cursor-pointer">Kode fitur</summary>
+                        <code>{feature.code}</code>
+                      </details>
+                    </td>
+                    <td className="max-w-md text-xs text-muted-foreground">
+                      {feature.description || '—'}
+                    </td>
+                    <td>{feature.entitlements}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </AdminDataTable>
+          </div>
+        </details>
       </AdminCard>
 
       {/* ------------------------------------------------ template sertifikat */}
@@ -511,70 +545,79 @@ export default async function AdminSettingsPage({
 
       {/* --------------------------------------------------- system settings */}
       <AdminCard className="overflow-hidden">
-        <div className="border-b border-border p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-5">
           <AdminSectionHeading
             title="Pengaturan operasional"
             description="Key-value bebas untuk konfigurasi yang tidak butuh deploy. Nilai boleh berupa JSON; teks biasa disimpan sebagai string."
           />
+          <Link
+            className={adminSecondaryButtonClass}
+            href="/admin/settings?setting=new#setting-editor"
+          >
+            <Plus size={16} />
+            Pengaturan baru
+          </Link>
         </div>
 
-        <form
-          id="setting-editor"
-          data-admin-form
-          action={upsertSystemSettingAction}
-          className="scroll-mt-20 p-5"
-        >
-          <AdminFormSection
-            title={editingSetting ? 'Ubah pengaturan' : 'Pengaturan Umum'}
-            description={
-              editingSetting
-                ? 'Perbarui nilai konfigurasi operasional ini.'
-                : 'Tambahkan key-value yang digunakan untuk konfigurasi operasional.'
-            }
+        {params.setting ? (
+          <form
+            id="setting-editor"
+            data-admin-form
+            action={upsertSystemSettingAction}
+            className="scroll-mt-20 border-b border-border p-5"
           >
-            <label className="space-y-1.5">
-              <span className="text-xs font-medium text-muted-foreground">Key</span>
-              <input
-                className={adminInputClass}
-                name="key"
-                required
-                readOnly={Boolean(editingSetting)}
-                defaultValue={editingSetting?.key ?? ''}
-                placeholder="maintenance.banner"
-              />
-              <span className="block text-[11px] font-medium text-muted-foreground">
-                {editingSetting
-                  ? 'Key tetap agar nilai yang ada diperbarui.'
-                  : '2–64 karakter: a–z, 0–9, _ . atau -'}
-              </span>
-            </label>
-            <label className="space-y-1.5 sm:col-span-2">
-              <span className="text-xs font-medium text-muted-foreground">Nilai</span>
-              <textarea
-                className={`${adminInputClass} min-h-28 resize-y font-mono text-xs`}
-                name="value"
-                required
-                defaultValue={editingSetting ? jsonText(editingSetting.value) : ''}
-                placeholder='{"text":"Sedang maintenance"}'
-              />
-              <span className="block text-[11px] font-medium text-muted-foreground">
-                Teks biasa boleh ditulis langsung. Nilai JSON bisa diformat beberapa baris.
-              </span>
-            </label>
-          </AdminFormSection>
-          <AdminFormActions cancelHref="/admin/settings">
-            <AdminSubmitButton variant="secondary">
-              {editingSetting ? (
-                'Simpan perubahan'
-              ) : (
-                <>
-                  <Plus size={16} />
-                  Simpan
-                </>
-              )}
-            </AdminSubmitButton>
-          </AdminFormActions>
-        </form>
+            <AdminFormSection
+              title={editingSetting ? 'Ubah pengaturan' : 'Pengaturan Baru'}
+              description={
+                editingSetting
+                  ? 'Perbarui nilai konfigurasi operasional ini.'
+                  : 'Tambahkan key-value yang digunakan untuk konfigurasi operasional.'
+              }
+            >
+              <label className="space-y-1.5">
+                <span className="text-xs font-medium text-muted-foreground">Key</span>
+                <input
+                  className={adminInputClass}
+                  name="key"
+                  required
+                  readOnly={Boolean(editingSetting)}
+                  defaultValue={editingSetting?.key ?? ''}
+                  placeholder="maintenance.banner"
+                />
+                <span className="block text-[11px] font-medium text-muted-foreground">
+                  {editingSetting
+                    ? 'Key tetap agar nilai yang ada diperbarui.'
+                    : '2–64 karakter: a–z, 0–9, _ . atau -'}
+                </span>
+              </label>
+              <label className="space-y-1.5 sm:col-span-2">
+                <span className="text-xs font-medium text-muted-foreground">Nilai</span>
+                <textarea
+                  className={`${adminInputClass} min-h-28 resize-y font-mono text-xs`}
+                  name="value"
+                  required
+                  defaultValue={editingSetting ? jsonText(editingSetting.value) : ''}
+                  placeholder='{"text":"Sedang maintenance"}'
+                />
+                <span className="block text-[11px] font-medium text-muted-foreground">
+                  Teks biasa boleh ditulis langsung. Nilai JSON bisa diformat beberapa baris.
+                </span>
+              </label>
+            </AdminFormSection>
+            <AdminFormActions cancelHref="/admin/settings">
+              <AdminSubmitButton variant="secondary">
+                {editingSetting ? (
+                  'Simpan perubahan'
+                ) : (
+                  <>
+                    <Plus size={16} />
+                    Simpan
+                  </>
+                )}
+              </AdminSubmitButton>
+            </AdminFormActions>
+          </form>
+        ) : null}
 
         {settings.system_settings.length === 0 ? (
           <AdminEmptyState

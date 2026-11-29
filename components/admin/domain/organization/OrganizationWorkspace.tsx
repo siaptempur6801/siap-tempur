@@ -6,6 +6,7 @@ import {
 } from '@/app/actions/admin-organization'
 import AdminPagination from '@/components/admin/AdminPagination'
 import AdminTableToolbar from '@/components/admin/AdminTableToolbar'
+import AutoSubmitSelect from '@/components/admin/AutoSubmitSelect'
 import {
   AdminBadge,
   AdminCard,
@@ -120,18 +121,18 @@ export default async function AdminOrganizationsPage({
         ? params.exam
           ? 'assignments'
           : 'participants'
-        : 'overview')
-  // Organization-level participant/assignment links are legacy entry points.
-  // Without a selected batch, route the admin to the batch picker first.
-  const validBatchTabs = ['overview', 'participants', 'assignments', 'settings']
-  const tab =
-    !params.batch && requestedTab !== 'overview' && requestedTab !== 'settings'
-      ? 'batches'
-      : params.batch && params.batch !== 'new' && !validBatchTabs.includes(requestedTab)
-        ? params.exam
-          ? 'assignments'
-          : 'participants'
-        : requestedTab
+        : 'batches')
+  // Simplify tabs: org level has Batch & Settings; batch level has Peserta, Penugasan, Settings.
+  const validBatchTabs = ['participants', 'assignments', 'settings']
+  const tab = !params.batch
+    ? requestedTab === 'settings'
+      ? 'settings'
+      : 'batches'
+    : params.batch !== 'new' && !validBatchTabs.includes(requestedTab)
+      ? params.exam
+        ? 'assignments'
+        : 'participants'
+      : requestedTab
   const orgPage = parseAdminPage(params.page)
   const [list, detail] = await Promise.all([
     params.org || params.new === '1'
@@ -146,7 +147,7 @@ export default async function AdminOrganizationsPage({
   ])
   const db = await createAdminClient()
   const [detailParticipantSummary, assignmentCounts] = await Promise.all([
-    detail && tab === 'overview'
+    detail && !params.batch && tab === 'batches'
       ? db
           .from('organization_participants')
           .select('id', { count: 'exact', head: true })
@@ -382,62 +383,25 @@ export default async function AdminOrganizationsPage({
             active={tab}
             tabs={(selectedBatch
               ? [
-                  ['overview', 'Ringkasan'],
                   ['participants', 'Peserta'],
                   ['assignments', 'Penugasan'],
                   ['settings', 'Pengaturan'],
                 ]
               : [
-                  ['overview', 'Ringkasan'],
                   ['batches', 'Batch'],
                   ['settings', 'Pengaturan'],
                 ]
             ).map(([id, label]) => ({ id, label, href: orgHref({ tab: id }) }))}
           />
-          {!selectedBatch && tab === 'overview' && (
-            <AdminCard className="space-y-4 p-6">
-              <h2 className="font-bold">Ringkasan instansi</h2>
-              <p className="text-sm">
-                {detailParticipantSummary.count || 0} peserta · {detail.batches.length} batch
-              </p>
-              <p className="text-sm text-muted-foreground">
-                Pilih batch untuk mengelola peserta, menugaskan assessment, dan memantau hasil.
-              </p>
-            </AdminCard>
-          )}
-          {selectedBatch && tab === 'overview' && (
-            <AdminCard className="space-y-4 p-6">
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div>
-                  <h2 className="font-bold">Ringkasan batch</h2>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {batchScheduleLabel(selectedBatch.starts_at, selectedBatch.ends_at)}
-                  </p>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <Link
-                    className={adminSecondaryButtonClass}
-                    href={orgHref({ tab: 'participants' })}
-                  >
-                    Kelola peserta
-                  </Link>
-                  <Link
-                    className={adminSecondaryButtonClass}
-                    href={`/admin/monitoring?${new URLSearchParams({ org: detail.organization.id, batch: selectedBatch.id, returnTo: orgHref({ tab: 'participants' }) })}`}
-                  >
-                    Pantau peserta
-                  </Link>
-                </div>
-              </div>
-              <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
-                <span>{selectedBatch.participant_count} peserta</span>
-                <span>{selectedBatch.linked_count} akun tertaut</span>
-                <span>
-                  {selectedBatch.participant_count - selectedBatch.linked_count} belum menautkan
-                  akun
-                </span>
-              </div>
-            </AdminCard>
+          {!selectedBatch && tab === 'batches' && (
+            <p className="text-sm text-muted-foreground">
+              Total instansi:{' '}
+              <strong className="text-foreground">
+                {detailParticipantSummary.count || 0} peserta
+              </strong>{' '}
+              · <strong className="text-foreground">{detail.batches.length} batch</strong>. Pilih
+              batch di bawah untuk mengelola peserta dan penugasan assessment.
+            </p>
           )}
         </>
       )}
@@ -941,23 +905,16 @@ export default async function AdminOrganizationsPage({
                                                     name="page"
                                                     value={params.page || ''}
                                                   />
-                                                  <select
+                                                  <AutoSubmitSelect
                                                     className={`${adminInputClass} h-8 py-0 text-[11px]`}
                                                     name="participant_status"
                                                     defaultValue={participant.status}
-                                                    aria-label={`Status ${participant.participant_code}`}
-                                                  >
-                                                    {PARTICIPANT_STATUSES.map((status) => (
-                                                      <option key={status} value={status}>
-                                                        {participantStatusLabel(status)}
-                                                      </option>
-                                                    ))}
-                                                  </select>
-                                                  <button
-                                                    className={`${adminSecondaryButtonClass} h-8 min-h-0 px-2 text-[11px]`}
-                                                  >
-                                                    Ubah
-                                                  </button>
+                                                    ariaLabel={`Status ${participant.participant_code}`}
+                                                    options={PARTICIPANT_STATUSES.map((status) => ({
+                                                      value: status,
+                                                      label: participantStatusLabel(status),
+                                                    }))}
+                                                  />
                                                 </form>
                                                 <form action={removeParticipantAction}>
                                                   <input

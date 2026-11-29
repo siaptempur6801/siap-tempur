@@ -5,6 +5,7 @@ import AdminSubmitButton from '@/components/admin/AdminSubmitButton'
 import AdminWorkspaceTabs from '@/components/admin/AdminWorkspaceTabs'
 import WalletAdjustForm from '@/components/admin/WalletAdjustForm'
 import { AdminBreadcrumbs } from '@/components/admin/navigation/AdminBreadcrumbs'
+import { AdminTabs } from '@/components/admin/navigation/AdminTabs'
 import { adminReturnUrl } from '@/lib/admin-return-url'
 import {
   AdminBadge,
@@ -59,6 +60,7 @@ import Link from '@/components/admin/navigation/AdminLink'
  */
 
 type SearchParams = {
+  section?: string
   q?: string
   wallet_q?: string
   entitlement_q?: string
@@ -72,6 +74,8 @@ type SearchParams = {
   ok?: string
   error?: string
 }
+
+type AccessSection = 'wallets' | 'vouchers' | 'entitlements'
 
 const WALLET_TYPES = ['exam_token_cpns', 'exam_token_tka', 'exam_token'] as const
 
@@ -119,10 +123,30 @@ export default async function AdminEntitlementsPage({
   const selectedUserId = params.user || null
   const walletSearch = params.wallet_q ?? params.q ?? ''
   const entitlementSearch = params.entitlement_q ?? params.q ?? ''
+  const activeSection: AccessSection = params.voucher
+    ? 'vouchers'
+    : params.section === 'wallets' ||
+        params.section === 'vouchers' ||
+        params.section === 'entitlements'
+      ? params.section
+      : params.entitlement_q || params.status || params.entitlement_page
+        ? 'entitlements'
+        : 'wallets'
 
   const selectedData = selectedUserId
     ? Promise.all([getAdminUserDetail(selectedUserId), getAdminUserAccess(selectedUserId)])
     : null
+
+  const emptyWallets = {
+    wallets: [] as Awaited<ReturnType<typeof adminPlatformService.listWallets>>['wallets'],
+    total: 0,
+  }
+  const emptyEntitlements = {
+    entitlements: [] as Awaited<
+      ReturnType<typeof adminPlatformService.listEntitlements>
+    >['entitlements'],
+    total: 0,
+  }
 
   const [overview, wallets, vouchers, entitlements, transactions] = await Promise.all([
     adminPlatformService.getEntitlementOverview(),
@@ -143,13 +167,15 @@ export default async function AdminEntitlementsPage({
             (wallet) => !params.wallet_type || wallet.wallet_type === params.wallet_type,
           ).length,
         }))
-      : adminPlatformService.listWallets({
-          search: walletSearch || null,
-          walletType: params.wallet_type || null,
-          limit: 50,
-          offset: parseListPage(params.wallet_page).offset,
-        }),
-    adminPlatformService.listVouchers(),
+      : activeSection === 'wallets'
+        ? adminPlatformService.listWallets({
+            search: walletSearch || null,
+            walletType: params.wallet_type || null,
+            limit: 50,
+            offset: parseListPage(params.wallet_page).offset,
+          })
+        : Promise.resolve(emptyWallets),
+    activeSection === 'vouchers' ? adminPlatformService.listVouchers() : Promise.resolve([]),
     selectedData
       ? selectedData.then(([user, access]) => {
           const rows = access.entitlements
@@ -170,12 +196,14 @@ export default async function AdminEntitlementsPage({
           const offset = parseListPage(params.entitlement_page).offset
           return { entitlements: rows.slice(offset, offset + LIST_PAGE_SIZE), total: rows.length }
         })
-      : adminPlatformService.listEntitlements({
-          search: entitlementSearch || null,
-          status: params.status || null,
-          limit: 50,
-          offset: parseListPage(params.entitlement_page).offset,
-        }),
+      : activeSection === 'entitlements'
+        ? adminPlatformService.listEntitlements({
+            search: entitlementSearch || null,
+            status: params.status || null,
+            limit: 50,
+            offset: parseListPage(params.entitlement_page).offset,
+          })
+        : Promise.resolve(emptyEntitlements),
     selectedUserId
       ? adminPlatformService.listWalletTransactions({
           userId: selectedUserId,
@@ -195,6 +223,7 @@ export default async function AdminEntitlementsPage({
   const selectedUserName = selectedWallet?.full_name || 'Pengguna terpilih'
 
   const backQuery = new URLSearchParams()
+  backQuery.set('section', activeSection)
   if (walletSearch) backQuery.set('wallet_q', walletSearch)
   if (entitlementSearch) backQuery.set('entitlement_q', entitlementSearch)
   if (params.wallet_type) backQuery.set('wallet_type', params.wallet_type)
@@ -203,8 +232,16 @@ export default async function AdminEntitlementsPage({
   if (params.wallet_page) backQuery.set('wallet_page', params.wallet_page)
   if (params.entitlement_page) backQuery.set('entitlement_page', params.entitlement_page)
   if (backHref) backQuery.set('returnTo', backHref)
+  const sectionHref = (section: AccessSection) => {
+    const query = new URLSearchParams()
+    query.set('section', section)
+    if (selectedUserId) query.set('user', selectedUserId)
+    if (backHref) query.set('returnTo', backHref)
+    return `/admin/users/access?${query}`
+  }
   const hidden = (
     <>
+      <input type="hidden" name="return_section" value={activeSection} />
       <input type="hidden" name="return_wallet_q" value={walletSearch} />
       <input type="hidden" name="return_entitlement_q" value={entitlementSearch} />
       <input type="hidden" name="return_wallet_type" value={params.wallet_type || ''} />
@@ -326,37 +363,59 @@ export default async function AdminEntitlementsPage({
       ) : null}
 
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
-        <AdminMetric
-          label="Total token"
-          value={formatNumber(totalBalance)}
-          helper="Seluruh tipe dompet"
-          icon={<Coins size={18} />}
-          tone="green"
-        />
-        <AdminMetric
-          label="Dompet"
-          value={formatNumber(overview.wallets.reduce((sum, wallet) => sum + wallet.wallets, 0))}
-          helper={`${overview.wallets.length} tipe`}
-          icon={<Wallet size={18} />}
-          tone="blue"
-        />
-        <AdminMetric
-          label="Voucher aktif"
-          value={formatNumber(overview.vouchers_active)}
-          helper={`${formatNumber(overview.vouchers_total)} voucher total`}
-          icon={<Ticket size={18} />}
-          tone="violet"
-        />
-        <AdminMetric
-          label="Klaim voucher"
-          value={formatNumber(overview.voucher_claims)}
-          helper="Sepanjang waktu"
-          icon={<UserCheck size={18} />}
-          tone="neutral"
-        />
+        <Link href={sectionHref('wallets')} className="block rounded-lg">
+          <AdminMetric
+            label="Total token"
+            value={formatNumber(totalBalance)}
+            helper="Seluruh tipe dompet"
+            icon={<Coins size={18} />}
+            tone="green"
+            className="transition hover:border-primary/40"
+          />
+        </Link>
+        <Link href={sectionHref('wallets')} className="block rounded-lg">
+          <AdminMetric
+            label="Dompet"
+            value={formatNumber(overview.wallets.reduce((sum, wallet) => sum + wallet.wallets, 0))}
+            helper={`${overview.wallets.length} tipe`}
+            icon={<Wallet size={18} />}
+            tone="blue"
+            className="transition hover:border-primary/40"
+          />
+        </Link>
+        <Link href={sectionHref('vouchers')} className="block rounded-lg">
+          <AdminMetric
+            label="Voucher aktif"
+            value={formatNumber(overview.vouchers_active)}
+            helper={`${formatNumber(overview.vouchers_total)} voucher total`}
+            icon={<Ticket size={18} />}
+            tone="violet"
+            className="transition hover:border-primary/40"
+          />
+        </Link>
+        <Link href={sectionHref('entitlements')} className="block rounded-lg">
+          <AdminMetric
+            label="Klaim voucher"
+            value={formatNumber(overview.voucher_claims)}
+            helper="Lihat hak akses fitur →"
+            icon={<UserCheck size={18} />}
+            tone="neutral"
+            className="transition hover:border-primary/40"
+          />
+        </Link>
       </section>
 
-      {overview.wallets.length > 0 ? (
+      <AdminTabs
+        active={activeSection}
+        label="Bagian akses dan token"
+        tabs={[
+          { id: 'wallets', label: 'Dompet Token', href: sectionHref('wallets') },
+          { id: 'vouchers', label: 'Voucher', href: sectionHref('vouchers') },
+          { id: 'entitlements', label: 'Hak Akses Fitur', href: sectionHref('entitlements') },
+        ]}
+      />
+
+      {activeSection === 'wallets' && overview.wallets.length > 0 ? (
         <AdminCard className="p-5">
           <AdminSectionHeading
             title="Saldo per tipe dompet"
@@ -390,448 +449,461 @@ export default async function AdminEntitlementsPage({
       ) : null}
 
       {/* ---------------------------------------------------------- voucher */}
-      <AdminCard className="overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-5">
-          <AdminSectionHeading
-            title="Voucher"
-            description="Kuota token yang bisa diklaim pengguna dengan kode."
-          />
-          <Link
-            className={adminPrimaryButtonClass}
-            href={`/admin/users/access?${(() => {
-              const query = new URLSearchParams(backQuery)
-              query.set('voucher', 'new')
-              return query.toString()
-            })()}`}
-          >
-            <Plus size={16} />
-            Voucher baru
-          </Link>
-        </div>
+      {activeSection === 'vouchers' ? (
+        <AdminCard className="overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-5">
+            <AdminSectionHeading
+              title="Voucher"
+              description="Kuota token yang bisa diklaim pengguna dengan kode."
+            />
+            <Link
+              className={adminPrimaryButtonClass}
+              href={`/admin/users/access?${(() => {
+                const query = new URLSearchParams(backQuery)
+                query.set('voucher', 'new')
+                return query.toString()
+              })()}`}
+            >
+              <Plus size={16} />
+              Voucher baru
+            </Link>
+          </div>
 
-        {editingVoucher || params.voucher === 'new' ? (
-          <form
-            action={upsertVoucherAction}
-            className="grid gap-4 border-b border-border bg-info-muted/40 p-5 lg:grid-cols-3"
-          >
-            {hidden}
-            <input type="hidden" name="voucher_id" value={editingVoucher?.id ?? ''} />
-            <label className="space-y-1.5 lg:col-span-1">
-              <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                Kode
-              </span>
-              <input
-                className={`${adminInputClass} uppercase`}
-                name="code"
-                required
-                minLength={3}
-                maxLength={32}
-                pattern="[A-Z0-9][A-Z0-9_-]{2,31}"
-                autoCapitalize="characters"
-                readOnly={Boolean(editingVoucher && editingVoucher.claims > 0)}
-                defaultValue={editingVoucher?.code ?? ''}
-                placeholder="PROMO-2026"
-              />
-              <span className="block text-[11px] font-medium text-muted-foreground">
-                3–32 karakter: A–Z, 0–9, _ atau -
-              </span>
-            </label>
-            <label className="space-y-1.5">
-              <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                Kuota token
-              </span>
-              <input
-                className={adminInputClass}
-                name="quota_amount"
-                type="number"
-                min="1"
-                step="1"
-                required
-                defaultValue={editingVoucher?.quota_amount ?? 10}
-              />
-            </label>
-            <label className="space-y-1.5">
-              <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                Batas pemakaian
-              </span>
-              <input
-                className={adminInputClass}
-                name="max_uses"
-                type="number"
-                min={Math.max(1, editingVoucher?.claims ?? 1)}
-                step="1"
-                required
-                defaultValue={Math.max(
-                  editingVoucher?.max_uses ?? 100,
-                  editingVoucher?.claims ?? 0,
-                )}
-              />
-            </label>
-            <label className="space-y-1.5">
-              <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                Berlaku untuk
-              </span>
-              <select
-                className={adminInputClass}
-                name="wallet_type"
-                defaultValue={editingVoucher?.wallet_type ?? ''}
-              >
-                <option value="">Semua program</option>
-                <option value="exam_token_cpns">Token CPNS</option>
-                <option value="exam_token_tka">Token TKA</option>
-              </select>
-            </label>
-            <label className="space-y-1.5">
-              <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                Kedaluwarsa
-              </span>
-              <input
-                className={adminInputClass}
-                name="expires_at"
-                type="date"
-                defaultValue={
-                  editingVoucher?.expires_at ? editingVoucher.expires_at.slice(0, 10) : ''
-                }
-              />
-            </label>
-            <label className="flex items-center gap-2 lg:pt-6">
-              <input
-                type="checkbox"
-                name="is_active"
-                defaultChecked={editingVoucher ? editingVoucher.is_active : true}
-                className="h-4 w-4 rounded border-border"
-              />
-              <span className="text-sm font-medium text-foreground">Aktif</span>
-            </label>
-            <div className="flex flex-wrap items-end gap-2 lg:col-span-3">
-              <AdminSubmitButton pendingLabel="Menyimpan voucher...">
-                {editingVoucher ? 'Simpan voucher' : 'Buat voucher'}
-              </AdminSubmitButton>
-              <Link
-                className={adminSecondaryButtonClass}
-                href={`/admin/users/access?${backQuery.toString()}`}
-              >
-                Batal
-              </Link>
-              {editingVoucher && editingVoucher.claims > 0 ? (
-                <span className="text-xs font-semibold text-warning">
-                  Sudah {editingVoucher.claims} klaim — kode tidak bisa diubah lagi.
+          {editingVoucher || params.voucher === 'new' ? (
+            <form
+              action={upsertVoucherAction}
+              className="grid gap-4 border-b border-border bg-info-muted/40 p-5 lg:grid-cols-3"
+            >
+              {hidden}
+              <input type="hidden" name="voucher_id" value={editingVoucher?.id ?? ''} />
+              <label className="space-y-1.5 lg:col-span-1">
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  Kode
                 </span>
-              ) : null}
-            </div>
-          </form>
-        ) : null}
+                <input
+                  className={`${adminInputClass} uppercase`}
+                  name="code"
+                  required
+                  minLength={3}
+                  maxLength={32}
+                  pattern="[A-Z0-9][A-Z0-9_-]{2,31}"
+                  autoCapitalize="characters"
+                  readOnly={Boolean(editingVoucher && editingVoucher.claims > 0)}
+                  defaultValue={editingVoucher?.code ?? ''}
+                  placeholder="PROMO-2026"
+                />
+                <span className="block text-[11px] font-medium text-muted-foreground">
+                  3–32 karakter: A–Z, 0–9, _ atau -
+                </span>
+              </label>
+              <label className="space-y-1.5">
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  Kuota token
+                </span>
+                <input
+                  className={adminInputClass}
+                  name="quota_amount"
+                  type="number"
+                  min="1"
+                  step="1"
+                  required
+                  defaultValue={editingVoucher?.quota_amount ?? 10}
+                />
+              </label>
+              <label className="space-y-1.5">
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  Batas pemakaian
+                </span>
+                <input
+                  className={adminInputClass}
+                  name="max_uses"
+                  type="number"
+                  min={Math.max(1, editingVoucher?.claims ?? 1)}
+                  step="1"
+                  required
+                  defaultValue={Math.max(
+                    editingVoucher?.max_uses ?? 100,
+                    editingVoucher?.claims ?? 0,
+                  )}
+                />
+              </label>
+              <label className="space-y-1.5">
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  Berlaku untuk
+                </span>
+                <select
+                  className={adminInputClass}
+                  name="wallet_type"
+                  defaultValue={editingVoucher?.wallet_type ?? ''}
+                >
+                  <option value="">Semua program</option>
+                  <option value="exam_token_cpns">Token CPNS</option>
+                  <option value="exam_token_tka">Token TKA</option>
+                </select>
+              </label>
+              <label className="space-y-1.5">
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  Kedaluwarsa
+                </span>
+                <input
+                  className={adminInputClass}
+                  name="expires_at"
+                  type="date"
+                  defaultValue={
+                    editingVoucher?.expires_at ? editingVoucher.expires_at.slice(0, 10) : ''
+                  }
+                />
+              </label>
+              <label className="flex items-center gap-2 lg:pt-6">
+                <input
+                  type="checkbox"
+                  name="is_active"
+                  defaultChecked={editingVoucher ? editingVoucher.is_active : true}
+                  className="h-4 w-4 rounded border-border"
+                />
+                <span className="text-sm font-medium text-foreground">Aktif</span>
+              </label>
+              <div className="flex flex-wrap items-end gap-2 lg:col-span-3">
+                <AdminSubmitButton pendingLabel="Menyimpan voucher...">
+                  {editingVoucher ? 'Simpan voucher' : 'Buat voucher'}
+                </AdminSubmitButton>
+                <Link
+                  className={adminSecondaryButtonClass}
+                  href={`/admin/users/access?${backQuery.toString()}`}
+                >
+                  Batal
+                </Link>
+                {editingVoucher && editingVoucher.claims > 0 ? (
+                  <span className="text-xs font-semibold text-warning">
+                    Sudah {editingVoucher.claims} klaim — kode tidak bisa diubah lagi.
+                  </span>
+                ) : null}
+              </div>
+            </form>
+          ) : null}
 
-        {vouchers.length === 0 ? (
-          <AdminEmptyState
-            title="Belum ada voucher"
-            description="Buat voucher pertama untuk membagikan token lewat kode."
-          />
-        ) : (
-          <AdminDataTable className="w-full min-w-225 text-left text-sm">
-            <thead className={adminTableHeadClass}>
-              <tr>
-                <AdminTh>Kode</AdminTh>
-                <AdminTh align="right">Kuota</AdminTh>
-                <AdminTh align="right">Pemakaian</AdminTh>
-                <AdminTh align="right">Token diberikan</AdminTh>
-                <AdminTh>Berlaku</AdminTh>
-                <AdminTh>Kedaluwarsa</AdminTh>
-                <AdminTh align="right">Aksi</AdminTh>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {vouchers.map((voucher) => (
-                <tr key={voucher.id} className="transition hover:bg-muted/70">
-                  <td className="px-5 py-4">
-                    <div className="font-mono text-sm font-semibold text-foreground">
-                      {voucher.code}
-                    </div>
-                    <AdminBadge variant={voucher.is_active ? 'green' : 'neutral'} className="mt-1">
-                      {voucher.is_active ? 'Aktif' : 'Nonaktif'}
-                    </AdminBadge>
-                  </td>
-                  <td className="px-4 py-4 text-right font-bold tabular-nums text-foreground">
-                    {formatNumber(voucher.quota_amount)}
-                  </td>
-                  <td className="px-4 py-4 text-right font-bold tabular-nums text-muted-foreground">
-                    {voucher.used_count} / {voucher.max_uses}
-                  </td>
-                  <td className="px-4 py-4">
-                    <div className="text-right font-bold tabular-nums text-success">
-                      {formatNumber(voucher.tokens_granted)}
-                    </div>
-                    {voucher.tokens_source === 'estimated' ? (
-                      <div
-                        className="mt-0.5 text-[10px] font-bold uppercase tracking-wide text-warning"
-                        title="Klaim ini diwarisi dari migrasi legacy dan tidak punya baris di buku besar dompet, jadi angkanya diperkirakan dari klaim × kuota."
-                      >
-                        perkiraan
-                      </div>
-                    ) : null}
-                  </td>
-                  <td className="px-4 py-4 font-medium text-muted-foreground">
-                    {voucher.wallet_type ? walletTypeLabel(voucher.wallet_type) : 'Semua program'}
-                  </td>
-                  <td className="px-4 py-4 font-medium text-muted-foreground">
-                    {formatDate(voucher.expires_at)}
-                  </td>
-                  <td className="px-5 py-4">
-                    <AdminRowActions>
-                      <Link
-                        className={adminTableActionClass}
-                        href={`/admin/users/access?${(() => {
-                          const query = new URLSearchParams(backQuery)
-                          query.set('voucher', voucher.id)
-                          return query.toString()
-                        })()}`}
-                      >
-                        Ubah
-                      </Link>
-                    </AdminRowActions>
-                  </td>
+          {vouchers.length === 0 ? (
+            <AdminEmptyState
+              title="Belum ada voucher"
+              description="Buat voucher pertama untuk membagikan token lewat kode."
+            />
+          ) : (
+            <AdminDataTable className="w-full min-w-225 text-left text-sm">
+              <thead className={adminTableHeadClass}>
+                <tr>
+                  <AdminTh>Kode</AdminTh>
+                  <AdminTh align="right">Kuota</AdminTh>
+                  <AdminTh align="right">Pemakaian</AdminTh>
+                  <AdminTh align="right">Token diberikan</AdminTh>
+                  <AdminTh>Berlaku</AdminTh>
+                  <AdminTh>Kedaluwarsa</AdminTh>
+                  <AdminTh align="right">Aksi</AdminTh>
                 </tr>
-              ))}
-            </tbody>
-          </AdminDataTable>
-        )}
-      </AdminCard>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {vouchers.map((voucher) => (
+                  <tr key={voucher.id} className="transition hover:bg-muted/70">
+                    <td className="px-5 py-4">
+                      <div className="font-mono text-sm font-semibold text-foreground">
+                        {voucher.code}
+                      </div>
+                      <AdminBadge
+                        variant={voucher.is_active ? 'green' : 'neutral'}
+                        className="mt-1"
+                      >
+                        {voucher.is_active ? 'Aktif' : 'Nonaktif'}
+                      </AdminBadge>
+                    </td>
+                    <td className="px-4 py-4 text-right font-bold tabular-nums text-foreground">
+                      {formatNumber(voucher.quota_amount)}
+                    </td>
+                    <td className="px-4 py-4 text-right font-bold tabular-nums text-muted-foreground">
+                      {voucher.used_count} / {voucher.max_uses}
+                    </td>
+                    <td className="px-4 py-4">
+                      <div className="text-right font-bold tabular-nums text-success">
+                        {formatNumber(voucher.tokens_granted)}
+                      </div>
+                      {voucher.tokens_source === 'estimated' ? (
+                        <div
+                          className="mt-0.5 text-[10px] font-bold uppercase tracking-wide text-warning"
+                          title="Klaim ini diwarisi dari migrasi legacy dan tidak punya baris di buku besar dompet, jadi angkanya diperkirakan dari klaim × kuota."
+                        >
+                          perkiraan
+                        </div>
+                      ) : null}
+                    </td>
+                    <td className="px-4 py-4 font-medium text-muted-foreground">
+                      {voucher.wallet_type ? walletTypeLabel(voucher.wallet_type) : 'Semua program'}
+                    </td>
+                    <td className="px-4 py-4 font-medium text-muted-foreground">
+                      {formatDate(voucher.expires_at)}
+                    </td>
+                    <td className="px-5 py-4">
+                      <AdminRowActions>
+                        <Link
+                          className={adminTableActionClass}
+                          href={`/admin/users/access?${(() => {
+                            const query = new URLSearchParams(backQuery)
+                            query.set('voucher', voucher.id)
+                            return query.toString()
+                          })()}`}
+                        >
+                          Ubah
+                        </Link>
+                      </AdminRowActions>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </AdminDataTable>
+          )}
+        </AdminCard>
+      ) : null}
 
       {/* ----------------------------------------------------------- dompet */}
-      <AdminCard className="overflow-hidden">
-        <div className="border-b border-border p-5">
-          <AdminSectionHeading
-            title="Dompet pengguna"
-            description="Cari pengguna, periksa saldonya, lalu sesuaikan bila perlu."
-          />
-          <div className="mt-4">
-            <AdminTableToolbar
-              pathname="/admin/users/access"
-              search={walletSearch}
-              {...(!selectedUserId
-                ? { placeholder: 'Cari nama atau email...', searchName: 'wallet_q' }
-                : {})}
-              resultCount={wallets.total}
-              hiddenFields={{
-                entitlement_q: entitlementSearch,
-                status: params.status,
-                voucher: params.voucher,
-                user: selectedUserId || undefined,
-              }}
-              selects={[
-                {
-                  name: 'wallet_type',
-                  ariaLabel: 'Filter tipe dompet',
-                  placeholder: 'Semua tipe dompet',
-                  defaultValue: params.wallet_type || '',
-                  options: WALLET_TYPES.map((type) => ({
-                    value: type,
-                    label: walletTypeLabel(type),
-                  })),
-                },
-              ]}
+      {activeSection === 'wallets' ? (
+        <AdminCard className="overflow-hidden">
+          <div className="border-b border-border p-5">
+            <AdminSectionHeading
+              title="Dompet pengguna"
+              description="Cari pengguna, periksa saldonya, lalu sesuaikan bila perlu."
             />
+            <div className="mt-4">
+              <AdminTableToolbar
+                pathname="/admin/users/access"
+                search={walletSearch}
+                {...(!selectedUserId
+                  ? { placeholder: 'Cari nama atau email...', searchName: 'wallet_q' }
+                  : {})}
+                resultCount={wallets.total}
+                hiddenFields={{
+                  section: 'wallets',
+                  entitlement_q: entitlementSearch,
+                  status: params.status,
+                  voucher: params.voucher,
+                  user: selectedUserId || undefined,
+                }}
+                selects={[
+                  {
+                    name: 'wallet_type',
+                    ariaLabel: 'Filter tipe dompet',
+                    placeholder: 'Semua tipe dompet',
+                    defaultValue: params.wallet_type || '',
+                    options: WALLET_TYPES.map((type) => ({
+                      value: type,
+                      label: walletTypeLabel(type),
+                    })),
+                  },
+                ]}
+              />
+            </div>
           </div>
-        </div>
 
-        {wallets.wallets.length === 0 ? (
-          <AdminEmptyState
-            title="Tidak ada dompet"
-            description="Tidak ada dompet yang cocok dengan filter ini."
-          />
-        ) : (
-          <AdminDataTable className="w-full min-w-205 text-left text-sm">
-            <thead className={adminTableHeadClass}>
-              <tr>
-                <AdminTh>Pengguna</AdminTh>
-                <AdminTh>Tipe</AdminTh>
-                <AdminTh align="right">Saldo</AdminTh>
-                <AdminTh>Diperbarui</AdminTh>
-                <AdminTh align="right">Aksi</AdminTh>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {wallets.wallets.map((wallet) => (
-                <tr
-                  key={wallet.id}
-                  className={cn(
-                    'transition hover:bg-muted/70',
-                    wallet.user_id === selectedUserId && 'bg-info-muted/60',
-                  )}
-                >
-                  <td className="px-5 py-4">
-                    <div className="font-semibold text-foreground">{wallet.full_name}</div>
-                    <div className="mt-0.5 text-xs font-medium text-muted-foreground">
-                      {wallet.email || 'Email tidak tersedia'}
-                    </div>
-                  </td>
-                  <td className="px-4 py-4 font-semibold text-muted-foreground">
-                    {walletTypeLabel(wallet.wallet_type)}
-                  </td>
-                  <td className="px-4 py-4 text-right">
-                    <span
-                      className={cn(
-                        'text-base font-semibold tabular-nums',
-                        wallet.balance > 0 ? 'text-success' : 'text-muted-foreground',
-                      )}
-                    >
-                      {formatNumber(wallet.balance)}
-                    </span>
-                  </td>
-                  <td className="px-4 py-4 font-medium text-muted-foreground">
-                    {formatDateTime(wallet.updated_at)}
-                  </td>
-                  <td className="px-5 py-4">
-                    <AdminRowActions>
-                      <Link
-                        className={adminTableActionClass}
-                        href={`/admin/users/access?${(() => {
-                          const query = new URLSearchParams(backQuery)
-                          query.set('user', wallet.user_id)
-                          query.set('wallet_type', wallet.wallet_type)
-                          query.delete('wallet_page')
-                          query.delete('entitlement_page')
-                          return query.toString()
-                        })()}`}
-                      >
-                        Kelola
-                      </Link>
-                    </AdminRowActions>
-                  </td>
+          {wallets.wallets.length === 0 ? (
+            <AdminEmptyState
+              title="Tidak ada dompet"
+              description="Tidak ada dompet yang cocok dengan filter ini."
+            />
+          ) : (
+            <AdminDataTable className="w-full min-w-205 text-left text-sm">
+              <thead className={adminTableHeadClass}>
+                <tr>
+                  <AdminTh>Pengguna</AdminTh>
+                  <AdminTh>Tipe</AdminTh>
+                  <AdminTh align="right">Saldo</AdminTh>
+                  <AdminTh>Diperbarui</AdminTh>
+                  <AdminTh align="right">Aksi</AdminTh>
                 </tr>
-              ))}
-            </tbody>
-          </AdminDataTable>
-        )}
+              </thead>
+              <tbody className="divide-y divide-border">
+                {wallets.wallets.map((wallet) => (
+                  <tr
+                    key={wallet.id}
+                    className={cn(
+                      'transition hover:bg-muted/70',
+                      wallet.user_id === selectedUserId && 'bg-info-muted/60',
+                    )}
+                  >
+                    <td className="px-5 py-4">
+                      <div className="font-semibold text-foreground">{wallet.full_name}</div>
+                      <div className="mt-0.5 text-xs font-medium text-muted-foreground">
+                        {wallet.email || 'Email tidak tersedia'}
+                      </div>
+                    </td>
+                    <td className="px-4 py-4 font-semibold text-muted-foreground">
+                      {walletTypeLabel(wallet.wallet_type)}
+                    </td>
+                    <td className="px-4 py-4 text-right">
+                      <span
+                        className={cn(
+                          'text-base font-semibold tabular-nums',
+                          wallet.balance > 0 ? 'text-success' : 'text-muted-foreground',
+                        )}
+                      >
+                        {formatNumber(wallet.balance)}
+                      </span>
+                    </td>
+                    <td className="px-4 py-4 font-medium text-muted-foreground">
+                      {formatDateTime(wallet.updated_at)}
+                    </td>
+                    <td className="px-5 py-4">
+                      <AdminRowActions>
+                        <Link
+                          className={adminTableActionClass}
+                          href={`/admin/users/access?${(() => {
+                            const query = new URLSearchParams(backQuery)
+                            query.set('user', wallet.user_id)
+                            query.set('wallet_type', wallet.wallet_type)
+                            query.delete('wallet_page')
+                            query.delete('entitlement_page')
+                            return query.toString()
+                          })()}`}
+                        >
+                          Kelola
+                        </Link>
+                      </AdminRowActions>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </AdminDataTable>
+          )}
 
-        {wallets.wallets.length > 0 && wallets.total > LIST_PAGE_SIZE ? (
-          <AdminPagination
-            pathname="/admin/users/access"
-            params={{
-              wallet_q: walletSearch,
-              entitlement_q: entitlementSearch,
-              wallet_type: params.wallet_type,
-              status: params.status,
-              user: params.user,
-              returnTo: params.returnTo,
-            }}
-            summary={adminPageSummary(
-              parseListPage(params.wallet_page).page,
-              wallets.wallets.length,
-              wallets.total,
-              LIST_PAGE_SIZE,
-            )}
-            noun="dompet"
-            pageKey="wallet_page"
-          />
-        ) : null}
-      </AdminCard>
+          {wallets.wallets.length > 0 && wallets.total > LIST_PAGE_SIZE ? (
+            <AdminPagination
+              pathname="/admin/users/access"
+              params={{
+                section: 'wallets',
+                wallet_q: walletSearch,
+                entitlement_q: entitlementSearch,
+                wallet_type: params.wallet_type,
+                status: params.status,
+                user: params.user,
+                returnTo: params.returnTo,
+              }}
+              summary={adminPageSummary(
+                parseListPage(params.wallet_page).page,
+                wallets.wallets.length,
+                wallets.total,
+                LIST_PAGE_SIZE,
+              )}
+              noun="dompet"
+              pageKey="wallet_page"
+            />
+          ) : null}
+        </AdminCard>
+      ) : null}
 
       {/* ------------------------------------------------------------- feature access */}
-      <AdminCard className="overflow-hidden">
-        <div className="border-b border-border p-5">
-          <AdminSectionHeading
-            title="Hak akses fitur"
-            description="Akses fitur yang dimiliki pengguna, biasanya berasal dari pembelian atau event."
-          />
-          <div className="mt-4">
-            <AdminTableToolbar
-              pathname="/admin/users/access"
-              search={entitlementSearch}
-              placeholder="Cari pengguna atau fitur..."
-              searchName="entitlement_q"
-              status={params.status || ''}
-              statusOptions={ENTITLEMENT_STATUS_OPTIONS}
-              resultCount={entitlements.total}
-              hiddenFields={{
-                wallet_q: walletSearch,
-                wallet_type: params.wallet_type,
-                user: selectedUserId || undefined,
-              }}
+      {activeSection === 'entitlements' ? (
+        <AdminCard className="overflow-hidden">
+          <div className="border-b border-border p-5">
+            <AdminSectionHeading
+              title="Hak akses fitur"
+              description="Akses fitur yang dimiliki pengguna, biasanya berasal dari pembelian atau event."
             />
+            <div className="mt-4">
+              <AdminTableToolbar
+                pathname="/admin/users/access"
+                search={entitlementSearch}
+                placeholder="Cari pengguna atau fitur..."
+                searchName="entitlement_q"
+                status={params.status || ''}
+                statusOptions={ENTITLEMENT_STATUS_OPTIONS}
+                resultCount={entitlements.total}
+                hiddenFields={{
+                  section: 'entitlements',
+                  wallet_q: walletSearch,
+                  wallet_type: params.wallet_type,
+                  user: selectedUserId || undefined,
+                }}
+              />
+            </div>
           </div>
-        </div>
 
-        {entitlements.entitlements.length === 0 ? (
-          <AdminEmptyState
-            title="Tidak ada entitlement"
-            description="Belum ada hak akses fitur yang tercatat untuk filter ini."
-          />
-        ) : (
-          <AdminDataTable className="w-full min-w-225 text-left text-sm">
-            <thead className={adminTableHeadClass}>
-              <tr>
-                <AdminTh>Pengguna</AdminTh>
-                <AdminTh>Fitur</AdminTh>
-                <AdminTh>Sumber</AdminTh>
-                <AdminTh align="right">Pemakaian</AdminTh>
-                <AdminTh>Berlaku sampai</AdminTh>
-                <AdminTh>Status</AdminTh>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {entitlements.entitlements.map((item) => (
-                <tr key={item.id} className="transition hover:bg-muted/70">
-                  <td className="px-5 py-4">
-                    <div className="font-semibold text-foreground">{item.full_name}</div>
-                    <div className="mt-0.5 text-xs font-medium text-muted-foreground">
-                      {item.email || 'Email tidak tersedia'}
-                    </div>
-                  </td>
-                  <td className="px-4 py-4">
-                    <div className="font-semibold text-foreground">
-                      {item.feature_name || item.feature_code || '—'}
-                    </div>
-                    {item.feature_code ? (
-                      <div className="font-mono text-[10px] font-semibold text-muted-foreground">
-                        {item.feature_code}
-                      </div>
-                    ) : null}
-                  </td>
-                  <td className="px-4 py-4 font-medium text-muted-foreground">
-                    {item.source_type ? transactionSourceLabel(item.source_type) : '—'}
-                  </td>
-                  <td className="px-4 py-4 font-bold text-muted-foreground">
-                    {item.usage_count}
-                    {item.usage_limit == null ? '' : ` / ${item.usage_limit}`}
-                  </td>
-                  <td className="px-4 py-4 font-medium text-muted-foreground">
-                    {formatDate(item.expires_at)}
-                  </td>
-                  <td className="px-5 py-4">
-                    <AdminStatusBadge
-                      status={item.status}
-                      label={entitlementStatusLabel(item.status)}
-                    />
-                  </td>
+          {entitlements.entitlements.length === 0 ? (
+            <AdminEmptyState
+              title="Tidak ada entitlement"
+              description="Belum ada hak akses fitur yang tercatat untuk filter ini."
+            />
+          ) : (
+            <AdminDataTable className="w-full min-w-225 text-left text-sm">
+              <thead className={adminTableHeadClass}>
+                <tr>
+                  <AdminTh>Pengguna</AdminTh>
+                  <AdminTh>Fitur</AdminTh>
+                  <AdminTh>Sumber</AdminTh>
+                  <AdminTh align="right">Pemakaian</AdminTh>
+                  <AdminTh>Berlaku sampai</AdminTh>
+                  <AdminTh>Status</AdminTh>
                 </tr>
-              ))}
-            </tbody>
-          </AdminDataTable>
-        )}
+              </thead>
+              <tbody className="divide-y divide-border">
+                {entitlements.entitlements.map((item) => (
+                  <tr key={item.id} className="transition hover:bg-muted/70">
+                    <td className="px-5 py-4">
+                      <div className="font-semibold text-foreground">{item.full_name}</div>
+                      <div className="mt-0.5 text-xs font-medium text-muted-foreground">
+                        {item.email || 'Email tidak tersedia'}
+                      </div>
+                    </td>
+                    <td className="px-4 py-4">
+                      <div className="font-semibold text-foreground">
+                        {item.feature_name || item.feature_code || '—'}
+                      </div>
+                      {item.feature_code ? (
+                        <div className="font-mono text-[10px] font-semibold text-muted-foreground">
+                          {item.feature_code}
+                        </div>
+                      ) : null}
+                    </td>
+                    <td className="px-4 py-4 font-medium text-muted-foreground">
+                      {item.source_type ? transactionSourceLabel(item.source_type) : '—'}
+                    </td>
+                    <td className="px-4 py-4 font-bold text-muted-foreground">
+                      {item.usage_count}
+                      {item.usage_limit == null ? '' : ` / ${item.usage_limit}`}
+                    </td>
+                    <td className="px-4 py-4 font-medium text-muted-foreground">
+                      {formatDate(item.expires_at)}
+                    </td>
+                    <td className="px-5 py-4">
+                      <AdminStatusBadge
+                        status={item.status}
+                        label={entitlementStatusLabel(item.status)}
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </AdminDataTable>
+          )}
 
-        {entitlements.entitlements.length > 0 && entitlements.total > LIST_PAGE_SIZE ? (
-          <AdminPagination
-            pathname="/admin/users/access"
-            params={{
-              wallet_q: walletSearch,
-              entitlement_q: entitlementSearch,
-              wallet_type: params.wallet_type,
-              status: params.status,
-              user: params.user,
-              returnTo: params.returnTo,
-            }}
-            summary={adminPageSummary(
-              parseListPage(params.entitlement_page).page,
-              entitlements.entitlements.length,
-              entitlements.total,
-              LIST_PAGE_SIZE,
-            )}
-            noun="entitlement"
-            pageKey="entitlement_page"
-          />
-        ) : null}
-      </AdminCard>
+          {entitlements.entitlements.length > 0 && entitlements.total > LIST_PAGE_SIZE ? (
+            <AdminPagination
+              pathname="/admin/users/access"
+              params={{
+                section: 'entitlements',
+                wallet_q: walletSearch,
+                entitlement_q: entitlementSearch,
+                wallet_type: params.wallet_type,
+                status: params.status,
+                user: params.user,
+                returnTo: params.returnTo,
+              }}
+              summary={adminPageSummary(
+                parseListPage(params.entitlement_page).page,
+                entitlements.entitlements.length,
+                entitlements.total,
+                LIST_PAGE_SIZE,
+              )}
+              noun="entitlement"
+              pageKey="entitlement_page"
+            />
+          ) : null}
+        </AdminCard>
+      ) : null}
 
       <details className="rounded-lg border border-border bg-card px-4 py-3 text-xs font-semibold text-muted-foreground">
         <summary className="cursor-pointer select-none">Catatan teknis</summary>

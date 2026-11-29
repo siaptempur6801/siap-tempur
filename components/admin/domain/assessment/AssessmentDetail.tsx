@@ -224,31 +224,21 @@ export default async function AssessmentDetail({
     )
   const archiveAction =
     status !== 'archived' ? (
-      <details className="relative">
-        <summary
-          className={`${adminSecondaryButtonClass} list-none cursor-pointer [&::-webkit-details-marker]:hidden`}
-        >
-          Lainnya
-        </summary>
-        <form
-          action={archiveAdminExamAction}
-          className="absolute right-0 z-10 mt-2 min-w-40 rounded-lg border bg-card p-3 shadow-md"
-        >
-          <input type="hidden" name="id" value={exam.id} />
-          <input type="hidden" name="program_code" value={program} />
-          <input type="hidden" name="track_code" value={track} />
-          <input type="hidden" name="return_to" value={detailHref('overview')} />
-          <ConfirmSubmit
-            message={`Arsipkan ${exam.title}?`}
-            confirmLabel="Arsipkan Assessment"
-            trigger={
-              <button type="button" className={`${adminDangerButtonClass} w-full`}>
-                Arsipkan
-              </button>
-            }
-          />
-        </form>
-      </details>
+      <form action={archiveAdminExamAction}>
+        <input type="hidden" name="id" value={exam.id} />
+        <input type="hidden" name="program_code" value={program} />
+        <input type="hidden" name="track_code" value={track} />
+        <input type="hidden" name="return_to" value={detailHref('overview')} />
+        <ConfirmSubmit
+          message={`Arsipkan ${exam.title}?`}
+          confirmLabel="Arsipkan Assessment"
+          trigger={
+            <button type="button" className={adminDangerButtonClass}>
+              Arsipkan
+            </button>
+          }
+        />
+      </form>
     ) : null
   const pageActions =
     headerAction || archiveAction ? (

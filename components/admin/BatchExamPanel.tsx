@@ -3,10 +3,17 @@ import { saveAssignmentAction } from '@/app/actions/admin-organization-exam'
 import type { AssignmentRow } from '@/lib/organization-exam'
 import { useState } from 'react'
 import AdminSubmitButton from './AdminSubmitButton'
-import { AdminField, adminInputClass, adminSecondaryButtonClass } from './AdminUi'
+import { AdminField, adminInputClass } from './AdminUi'
 import AssessmentSelector, { type AssessmentOption } from './AssessmentSelector'
 import { AssignmentList } from './domain/organization/AssignmentList'
 import { AdminFormSection } from './forms/AdminFormSection'
+
+function wibDateTimeLocal(daysFromNow: number, time: string) {
+  const nowWib = new Date(Date.now() + 7 * 3600_000)
+  nowWib.setUTCDate(nowWib.getUTCDate() + daysFromNow)
+  return `${nowWib.toISOString().slice(0, 10)}T${time}`
+}
+
 export default function BatchExamPanel({
   batchId,
   organizationId,
@@ -31,7 +38,6 @@ export default function BatchExamPanel({
   page: number
 }) {
   const [exam, setExam] = useState(selectedExamId)
-  const [review, setReview] = useState(false)
   const [start, setStart] = useState('')
   const [end, setEnd] = useState('')
   const [active, setActive] = useState(true)
@@ -39,7 +45,6 @@ export default function BatchExamPanel({
   if (previousId !== selectedExamId) {
     setPreviousId(selectedExamId)
     setExam(selectedExamId)
-    setReview(false)
   }
   const scheduleInvalid = Boolean(start && end && start >= end)
   const scheduleError = scheduleInvalid ? 'Jadwal tutup harus setelah jadwal buka.' : ''
@@ -60,25 +65,18 @@ export default function BatchExamPanel({
       <h3 id="batch-assessments-title" className="font-bold">
         Assessment untuk batch ini
       </h3>
-      <form action={saveAssignmentAction} data-admin-form>
+      <form action={saveAssignmentAction} data-admin-form className="space-y-5">
         {hidden}
-        <AdminFormSection title="Target">
-          <p className="text-sm">
-            {organizationName} → {batchName}
-          </p>
-          <p className="text-xs text-muted-foreground">
-            Seluruh peserta batch. Scope mengikuti kontrak penugasan instansi.
-          </p>
-        </AdminFormSection>
-        <AdminFormSection title="Assessment">
+        <p className="rounded-lg border border-border bg-muted/40 px-4 py-2.5 text-sm text-muted-foreground">
+          Target: <strong className="text-foreground">{organizationName}</strong> →{' '}
+          <strong className="text-foreground">{batchName}</strong> (seluruh peserta batch)
+        </p>
+        <AdminFormSection title="Pilih assessment">
           <div className="sm:col-span-2">
             <AssessmentSelector
               options={assessments}
               selectedId={exam}
-              onSelect={(id) => {
-                setExam(id)
-                setReview(false)
-              }}
+              onSelect={setExam}
               total={total}
               page={page}
             />
@@ -88,7 +86,7 @@ export default function BatchExamPanel({
                 role="status"
                 className="mt-3 text-sm text-muted-foreground"
               >
-                Pilih satu assessment di atas untuk mengaktifkan review penugasan.
+                Pilih satu assessment siap pakai di atas untuk mengaktifkan penugasan.
               </p>
             )}
           </div>
@@ -103,10 +101,7 @@ export default function BatchExamPanel({
                 aria-invalid={scheduleInvalid || undefined}
                 aria-describedby={scheduleInvalid ? 'assignment-schedule-error' : undefined}
                 value={start}
-                onChange={(e) => {
-                  setStart(e.target.value)
-                  setReview(false)
-                }}
+                onChange={(e) => setStart(e.target.value)}
               />
             </AdminField>
             <AdminField label="Tutup (WIB)">
@@ -117,12 +112,42 @@ export default function BatchExamPanel({
                 aria-invalid={scheduleInvalid || undefined}
                 aria-describedby={scheduleInvalid ? 'assignment-schedule-error' : undefined}
                 value={end}
-                onChange={(e) => {
-                  setEnd(e.target.value)
-                  setReview(false)
-                }}
+                onChange={(e) => setEnd(e.target.value)}
               />
             </AdminField>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5 sm:col-span-2">
+            <span className="mr-1 text-xs font-medium text-muted-foreground">Isi cepat:</span>
+            <button
+              type="button"
+              onClick={() => {
+                setStart('')
+                setEnd('')
+              }}
+              className="rounded-md border border-border bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground transition hover:border-primary hover:text-foreground"
+            >
+              Tanpa batas waktu
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setStart(wibDateTimeLocal(0, '08:00'))
+                setEnd(wibDateTimeLocal(7, '23:59'))
+              }}
+              className="rounded-md border border-border bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground transition hover:border-primary hover:text-foreground"
+            >
+              7 hari ke depan
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setStart(wibDateTimeLocal(0, '08:00'))
+                setEnd(wibDateTimeLocal(30, '23:59'))
+              }}
+              className="rounded-md border border-border bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground transition hover:border-primary hover:text-foreground"
+            >
+              30 hari ke depan
+            </button>
           </div>
           {scheduleError && (
             <p
@@ -133,60 +158,17 @@ export default function BatchExamPanel({
               {scheduleError}
             </p>
           )}
-          <label className="mt-3 flex gap-2 text-sm">
-            <input
-              type="checkbox"
-              name="is_active"
-              checked={active}
-              onChange={(e) => {
-                setActive(e.target.checked)
-                setReview(false)
-              }}
-            />
-            Aktifkan penugasan
-          </label>
-        </AdminFormSection>
-        <AdminFormSection title="Review">
-          {review && !invalid && (
-            <dl className="grid gap-3 text-sm sm:col-span-2 sm:grid-cols-2">
-              {[
-                ['Instansi', organizationName],
-                ['Batch', batchName],
-                ['Assessment', selected?.title || ''],
-                [
-                  'Ketersediaan',
-                  `${start || 'Tanpa batas mulai'} — ${end || 'Tanpa batas selesai'}`,
-                ],
-                ['Peserta', 'Seluruh peserta batch'],
-                ['Status', active ? 'Aktif' : 'Nonaktif'],
-              ].map(([label, value]) => (
-                <div key={label}>
-                  <dt className="text-muted-foreground">{label}</dt>
-                  <dd className="font-semibold">{value}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
-          <div className="flex justify-end sm:col-span-2">
-            {review && !invalid ? (
-              <AdminSubmitButton>Jadwalkan assessment</AdminSubmitButton>
-            ) : (
-              <button
-                type="button"
-                className={adminSecondaryButtonClass}
-                disabled={!!invalid}
-                aria-describedby={
-                  scheduleError
-                    ? 'assignment-schedule-error'
-                    : selectionInvalid
-                      ? 'assignment-selection-hint'
-                      : undefined
-                }
-                onClick={() => setReview(true)}
-              >
-                Review Penugasan
-              </button>
-            )}
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 sm:col-span-2">
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                name="is_active"
+                checked={active}
+                onChange={(e) => setActive(e.target.checked)}
+              />
+              Aktifkan penugasan langsung
+            </label>
+            <AdminSubmitButton disabled={invalid}>Jadwalkan assessment</AdminSubmitButton>
           </div>
         </AdminFormSection>
       </form>

@@ -119,7 +119,6 @@ test.describe('Instansi — distribusi assessment katalog', () => {
         .trim()
       await page.getByLabel('Buka (WIB)').fill(wibInput(5))
       await page.getByLabel('Tutup (WIB)').fill(wibInput(24 * 60))
-      await page.getByRole('button', { name: 'Review Penugasan', exact: true }).click()
       await page.getByRole('button', { name: 'Jadwalkan assessment', exact: true }).click()
 
       await expect(page.getByRole('status').filter({ hasText: 'Penugasan disimpan.' })).toBeVisible(

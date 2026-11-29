@@ -150,7 +150,6 @@ export default async function AdminExamsWorkspace({
       <AssessmentForm
         key={exam?.id || 'new'}
         canActivate={exam ? readiness.get(exam.id)?.configurationReady : false}
-        defaultEditing={Boolean(params.edit)}
         action={saveAdminExamAction}
         program={program}
         track={track}

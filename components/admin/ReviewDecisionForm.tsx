@@ -19,12 +19,14 @@ export default function ReviewDecisionForm({
   returnTo,
   program,
   track,
+  autoClaim = false,
 }: {
   questionId: string
   workspaceReturnTo: string
   returnTo?: string
   program: string
   track: string
+  autoClaim?: boolean
 }) {
   const notesRef = useRef<HTMLTextAreaElement>(null)
   const [notes, setNotes] = useState('')
@@ -87,9 +89,14 @@ export default function ReviewDecisionForm({
         <input type="hidden" name="track_code" value={track} />
         {returnTo ? <input type="hidden" name="return_context" value={returnTo} /> : null}
         <input type="hidden" name="question_id" value={questionId} />
+        {autoClaim ? <input type="hidden" name="auto_claim" value="1" /> : null}
         <AdminField
           label="Catatan reviewer"
-          hint="Wajib untuk keputusan revisi atau penolakan; opsional bila menyetujui."
+          hint={
+            autoClaim
+              ? 'Belum ditugaskan — memilih keputusan otomatis mengklaim soal untuk Anda. Catatan wajib untuk revisi atau penolakan.'
+              : 'Wajib untuk keputusan revisi atau penolakan; opsional bila menyetujui.'
+          }
         >
           <textarea
             ref={notesRef}

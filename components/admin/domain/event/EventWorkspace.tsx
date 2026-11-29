@@ -46,7 +46,6 @@ import { assessmentOptions } from '@/src/services/admin-assessment-ux.service'
 import { authorizationService } from '@/src/services/authorization.service'
 import { catalogContextService } from '@/src/services/catalog-context.service'
 import Link from '@/components/admin/navigation/AdminLink'
-import { ChevronDown } from 'lucide-react'
 import { EventMonitoring, EventParticipants, EventTicketLink } from './EventWorkspacePanels'
 
 export type EventWorkspaceParams = {
@@ -148,7 +147,7 @@ export default async function EventsRoute({
   const events = data ?? []
   const selected = id ? events[0] : undefined
   const needsAssessmentSelector =
-    params.new === '1' || (params.tab === 'settings' && params.settings_section === 'sessions')
+    params.new === '1' || params.tab === 'settings' || Boolean(params.edit)
   const selector = needsAssessmentSelector
     ? await assessmentOptions({
         search: params.selector_search,
@@ -273,11 +272,18 @@ export default async function EventsRoute({
       ['overview', 'Ringkasan', detail('overview')],
       ['participants', 'Peserta', detail('participants')],
       ['monitoring', 'Monitoring', detail('monitoring')],
-      ...(program === 'CPNS'
-        ? [['leaderboard', 'Papan peringkat', detail('leaderboard')] as string[]]
-        : []),
       ['settings', 'Pengaturan', settingsHref('event')],
     ].map(([id, label, tabHref]) => ({ id, label, href: tabHref }))
+    const headerActions = (
+      <div className="flex flex-wrap items-center gap-2">
+        {program === 'CPNS' ? (
+          <Link className={adminSecondaryButtonClass} href={`/cpns/live/${e.id}`}>
+            Papan peringkat
+          </Link>
+        ) : null}
+        {primaryAction}
+      </div>
+    )
     const sessionTabActions = (
       <div className="flex flex-wrap items-center gap-2">
         <AdminModal
@@ -376,7 +382,7 @@ export default async function EventsRoute({
             sessions.map((session) => session.exams?.title || session.name).join(' · ') ||
             'Assessment belum ditentukan'
           }
-          action={primaryAction}
+          action={headerActions}
         />
         <div className="flex flex-wrap items-center gap-3">
           <AdminStatusBadge status={currentStatus} label={adminEventStatusLabel(currentStatus)} />
@@ -390,35 +396,21 @@ export default async function EventsRoute({
             {formatDateTime(e.starts_at)} — {formatDateTime(e.ends_at)}
           </span>
           {e.status !== 'archived' && (
-            <details className="relative">
-              <summary className={`${adminSecondaryButtonClass} list-none cursor-pointer`}>
-                <span className="flex items-center gap-1.5">
-                  Aksi lainnya
-                  <ChevronDown size={14} aria-hidden="true" />
-                </span>
-              </summary>
-              <form
-                action={archiveEventAction}
-                className="absolute left-0 top-full z-10 mt-1 min-w-40 rounded-md border border-border bg-card p-2 shadow-md"
-              >
-                <input type="hidden" name="id" value={e.id} />
-                <input type="hidden" name="program_code" value={program} />
-                <input type="hidden" name="track_code" value={track} />
-                <input type="hidden" name="return_to" value={detail('overview')} />
-                <ConfirmSubmit
-                  message={`Arsipkan ${e.title}?`}
-                  confirmLabel="Arsipkan Event"
-                  trigger={
-                    <button
-                      type="button"
-                      className="w-full rounded-md px-3 py-2 text-left text-sm font-medium text-danger hover:bg-danger-muted"
-                    >
-                      Arsipkan Event
-                    </button>
-                  }
-                />
-              </form>
-            </details>
+            <form action={archiveEventAction} className="ml-auto">
+              <input type="hidden" name="id" value={e.id} />
+              <input type="hidden" name="program_code" value={program} />
+              <input type="hidden" name="track_code" value={track} />
+              <input type="hidden" name="return_to" value={detail('overview')} />
+              <ConfirmSubmit
+                message={`Arsipkan ${e.title}?`}
+                confirmLabel="Arsipkan Event"
+                trigger={
+                  <button type="button" className={adminDangerButtonClass}>
+                    Arsipkan Event
+                  </button>
+                }
+              />
+            </form>
           )}
         </div>
         <AdminFeedbackBanner ok={params.ok} error={params.error} />
@@ -558,39 +550,28 @@ export default async function EventsRoute({
           </AdminCard>
         )}
 
-        {tab === 'settings' && (
-          <>
-            <div className="flex flex-col gap-4">
-              <AdminSectionHeading
-                title="Pengaturan event"
-                description="Atur informasi, assessment, dan sesi event dari satu tempat."
-              />
-              <AdminTabs
-                active={settingsSection}
-                label="Bagian pengaturan event"
-                tabs={[
-                  { id: 'event', label: 'Informasi event', href: settingsHref('event') },
-                  { id: 'sessions', label: 'Sesi & assessment', href: settingsHref('sessions') },
-                ]}
-              />
-            </div>
-            {settingsSection === 'event' ? (
-              <EventWorkflowForm
-                event={e}
-                assessmentSummary={sessions
-                  .map((session) => session.exams?.title)
-                  .filter(Boolean)
-                  .join(', ')}
-                options={selector.options}
-                selectedId={params.exam}
-                total={selector.total}
-                page={selector.page}
-                program={program}
-                track={track}
-                returnTo={settingsHref('event')}
-                showInformationHeading={false}
-              />
-            ) : (
+        {tab === 'settings' &&
+          (() => {
+            const eventFormBlock = (
+              <div className="space-y-4">
+                <AdminSectionHeading
+                  title="Informasi event"
+                  description="Perbarui identitas, jadwal, dan status event."
+                />
+                <EventWorkflowForm
+                  event={e}
+                  options={selector.options}
+                  selectedId={params.exam}
+                  total={selector.total}
+                  page={selector.page}
+                  program={program}
+                  track={track}
+                  returnTo={settingsHref('event')}
+                  showInformationHeading={false}
+                />
+              </div>
+            )
+            const sessionsBlock = (
               <section className="flex flex-col gap-6">
                 <AdminSectionHeading
                   title="Sesi event"
@@ -769,9 +750,19 @@ export default async function EventsRoute({
                   </p>
                 )}
               </section>
-            )}
-          </>
-        )}
+            )
+            return settingsSection === 'sessions' ? (
+              <div className="flex flex-col gap-8">
+                {sessionsBlock}
+                <div className="border-t border-border pt-6">{eventFormBlock}</div>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-8">
+                {eventFormBlock}
+                <div className="border-t border-border pt-6">{sessionsBlock}</div>
+              </div>
+            )
+          })()}
       </AdminPage>
     )
   }

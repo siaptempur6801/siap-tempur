@@ -109,6 +109,7 @@ function contextFrom(form: FormData, path: BackContext['path']): BackContext {
           ['return_status', 'status'],
           ['return_wallet_page', 'wallet_page'],
           ['return_entitlement_page', 'entitlement_page'],
+          ['return_section', 'section'],
         ]
       : []
   const params: Record<string, string> = {}

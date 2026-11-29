@@ -283,10 +283,11 @@ test('Assessment → Event / Instansi → Monitoring → Result preserves identi
       await expect(field).toHaveAttribute('aria-invalid', 'true')
       await expect(field).toHaveAttribute('aria-describedby', 'assignment-error')
     }
-    await expect(page.getByRole('button', { name: 'Review Penugasan', exact: true })).toBeDisabled()
+    await expect(
+      page.getByRole('button', { name: 'Jadwalkan assessment', exact: true }),
+    ).toBeDisabled()
     await assignmentStart.fill('')
     await assignmentEnd.fill('')
-    await page.getByRole('button', { name: 'Review Penugasan', exact: true }).click()
     await page.getByRole('button', { name: 'Jadwalkan assessment', exact: true }).click()
     await expect(page.locator('[data-assignment-id]')).toHaveCount(1)
     const assignmentId = await page
