@@ -24,6 +24,7 @@ import {
   adminTableHeadClass,
 } from '@/components/admin/AdminUi'
 import AdminWorkspaceTabs from '@/components/admin/AdminWorkspaceTabs'
+import AdminSubmitButton from '@/components/admin/AdminSubmitButton'
 import ConfirmSubmit from '@/components/admin/ConfirmSubmit'
 import { AdminDataTable } from '@/components/admin/data-display/AdminDataTable'
 import { AdminFormActions } from '@/components/admin/forms/AdminFormActions'
@@ -168,14 +169,19 @@ export default async function AdminSettingsPage({
             title="Feature flag"
             description="Saklar fitur dengan rollout bertahap. Perubahan berlaku segera."
           />
-          <Link className={adminSecondaryButtonClass} href="/admin/settings?flag=new">
+          <Link className={adminSecondaryButtonClass} href="/admin/settings?flag=new#flag-editor">
             <Plus size={16} />
             Flag baru
           </Link>
         </div>
 
         {params.flag ? (
-          <form data-admin-form action={upsertFeatureFlagAction} className="p-5">
+          <form
+            id="flag-editor"
+            data-admin-form
+            action={upsertFeatureFlagAction}
+            className="scroll-mt-20 p-5"
+          >
             <AdminFormSection title="Konfigurasi Feature Flag">
               <input type="hidden" name="flag_id" value={editingFlag?.id ?? ''} />
               <label className="space-y-1.5">
@@ -224,9 +230,9 @@ export default async function AdminSettingsPage({
               </label>
             </AdminFormSection>
             <AdminFormActions cancelHref="/admin/settings">
-              <button className={adminSecondaryButtonClass}>
+              <AdminSubmitButton variant="secondary">
                 {editingFlag ? 'Simpan flag' : 'Buat flag'}
-              </button>
+              </AdminSubmitButton>
             </AdminFormActions>
           </form>
         ) : null}
@@ -258,7 +264,7 @@ export default async function AdminSettingsPage({
                   </div>
                   {flag.config != null ? (
                     <details className="mt-2">
-                      <summary className="cursor-pointer text-xs font-medium text-muted-foreground hover:text-muted-foreground">
+                      <summary className="cursor-pointer text-xs font-medium text-muted-foreground hover:text-foreground">
                         Lihat config
                       </summary>
                       <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-slate-950 p-3 text-[11px] leading-5 text-slate-200">
@@ -269,7 +275,7 @@ export default async function AdminSettingsPage({
                 </div>
                 <Link
                   className={adminTableActionClass}
-                  href={`/admin/settings?flag=${flag.id}`}
+                  href={`/admin/settings?flag=${flag.id}#flag-editor`}
                   aria-label={`Ubah flag ${flag.key || flag.id}`}
                 >
                   Ubah
@@ -356,7 +362,7 @@ export default async function AdminSettingsPage({
                   </div>
                   <Link
                     className={adminTableActionClass}
-                    href={`/admin/settings?template=${template.id}`}
+                    href={`/admin/settings?template=${template.id}#template-editor`}
                     aria-label={`Ubah template ${template.name || template.id}`}
                   >
                     Ubah
@@ -364,7 +370,12 @@ export default async function AdminSettingsPage({
                 </div>
 
                 {editingTemplate?.id === template.id ? (
-                  <form data-admin-form action={upsertCertificateTemplateAction} className="p-5">
+                  <form
+                    id="template-editor"
+                    data-admin-form
+                    action={upsertCertificateTemplateAction}
+                    className="scroll-mt-20 p-5"
+                  >
                     <AdminFormSection title="Template Sertifikat">
                       <input type="hidden" name="template_id" value={template.id} />
                       <label className="space-y-1.5">
@@ -400,7 +411,7 @@ export default async function AdminSettingsPage({
                       </label>
                     </AdminFormSection>
                     <AdminFormActions cancelHref="/admin/settings">
-                      <button className={adminSecondaryButtonClass}>Simpan template</button>
+                      <AdminSubmitButton variant="secondary">Simpan template</AdminSubmitButton>
                     </AdminFormActions>
                   </form>
                 ) : null}
@@ -455,6 +466,11 @@ export default async function AdminSettingsPage({
                 className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"
               >
                 <input type="hidden" name="track_period_id" value={trackPeriod.id} />
+                <input
+                  type="hidden"
+                  name="is_active"
+                  value={trackPeriod.is_active ? 'false' : 'on'}
+                />
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-semibold text-foreground">
@@ -470,16 +486,22 @@ export default async function AdminSettingsPage({
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
-                  <label className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      name="is_active"
-                      defaultChecked={trackPeriod.is_active}
-                      className="h-4 w-4 rounded border-border"
+                  {trackPeriod.is_active ? (
+                    <ConfirmSubmit
+                      message={`Nonaktifkan periode ${trackPeriod.program_code} / ${trackPeriod.track_code}?`}
+                      detail="Menonaktifkan track period akan menyembunyikan periodenya dari alur pengguna."
+                      confirmLabel="Nonaktifkan"
+                      trigger={
+                        <button type="button" className={adminSecondaryButtonClass}>
+                          Nonaktifkan
+                        </button>
+                      }
                     />
-                    <span className="text-xs font-medium text-muted-foreground">Aktif</span>
-                  </label>
-                  <button className={adminSecondaryButtonClass}>Simpan</button>
+                  ) : (
+                    <AdminSubmitButton variant="secondary" pendingLabel="Mengaktifkan...">
+                      Aktifkan
+                    </AdminSubmitButton>
+                  )}
                 </div>
               </form>
             ))}
@@ -496,7 +518,12 @@ export default async function AdminSettingsPage({
           />
         </div>
 
-        <form data-admin-form action={upsertSystemSettingAction} className="p-5">
+        <form
+          id="setting-editor"
+          data-admin-form
+          action={upsertSystemSettingAction}
+          className="scroll-mt-20 p-5"
+        >
           <AdminFormSection
             title={editingSetting ? 'Ubah pengaturan' : 'Pengaturan Umum'}
             description={
@@ -536,7 +563,7 @@ export default async function AdminSettingsPage({
             </label>
           </AdminFormSection>
           <AdminFormActions cancelHref="/admin/settings">
-            <button className={adminSecondaryButtonClass}>
+            <AdminSubmitButton variant="secondary">
               {editingSetting ? (
                 'Simpan perubahan'
               ) : (
@@ -545,7 +572,7 @@ export default async function AdminSettingsPage({
                   Simpan
                 </>
               )}
-            </button>
+            </AdminSubmitButton>
           </AdminFormActions>
         </form>
 
@@ -576,7 +603,7 @@ export default async function AdminSettingsPage({
                 <div className="flex shrink-0 items-center gap-2">
                   <Link
                     className={adminTableActionClass}
-                    href={`/admin/settings?${new URLSearchParams({ setting: setting.key })}`}
+                    href={`/admin/settings?${new URLSearchParams({ setting: setting.key })}#setting-editor`}
                   >
                     Ubah
                   </Link>

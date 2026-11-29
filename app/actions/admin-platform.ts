@@ -6,6 +6,7 @@ import { validateCsrf } from '@/lib/csrf'
 import { createClient } from '@/lib/utils/supabase/server'
 import { authorizationService, AuthorizationError } from '@/src/services/authorization.service'
 import { PERMISSIONS, type PermissionCode } from '@/src/auth/permissions'
+import { adminReturnUrl } from '@/lib/admin-return-url'
 import { auditAdminAction } from '@/lib/audit-log'
 import { logger } from '@/lib/logger'
 
@@ -131,6 +132,9 @@ function backTo(context: BackContext, ok?: string, error?: unknown): never {
 
 export async function adjustWalletAction(form: FormData) {
   const back = contextFrom(form, '/admin/users/access')
+  const rawReturnTo = text(form, 'return_to')
+  const safeUserReturnTo = rawReturnTo ? adminReturnUrl(rawReturnTo, '') : ''
+  const redirectBackUser = safeUserReturnTo.startsWith('/admin/users/') ? safeUserReturnTo : ''
   let failure: unknown = null
   let summary = ''
   let actorId = ''
@@ -173,10 +177,23 @@ export async function adjustWalletAction(form: FormData) {
       error: error instanceof Error ? error.message : String(error),
     })
   }
+  if (audit) await auditAdminAction({ action: 'ADJUST_WALLET', actorId, ...audit })
+  if (redirectBackUser) {
+    revalidatePath('/admin/users/access')
+    revalidatePath(redirectBackUser.split('?')[0])
+    const targetUrl = new URL(redirectBackUser, 'http://admin.local')
+    if (failure) {
+      targetUrl.searchParams.delete('ok')
+      targetUrl.searchParams.set('error', friendlyError(failure))
+    } else {
+      targetUrl.searchParams.delete('error')
+      targetUrl.searchParams.set('ok', summary)
+    }
+    redirect(`${targetUrl.pathname}${targetUrl.search}`)
+  }
   if (failure) backTo(back, undefined, failure)
   // Token bernilai uang: setiap penyesuaian wajib meninggalkan jejak siapa,
   // berapa, dan dengan alasan apa.
-  if (audit) await auditAdminAction({ action: 'ADJUST_WALLET', actorId, ...audit })
   backTo(back, summary)
 }
 

@@ -11,6 +11,7 @@ import AdminWorkspaceTabs from '@/components/admin/AdminWorkspaceTabs'
 import { MonitoringReport } from '@/components/admin/domain/monitoring/MonitoringReport'
 import { AdminBreadcrumbs } from '@/components/admin/navigation/AdminBreadcrumbs'
 import { formatNumber, formatRupiah } from '@/lib/admin-format'
+import { resolveAdminPageContext } from '@/lib/admin-nav'
 import { PERMISSIONS } from '@/src/auth/permissions'
 import { adminDirectoryService, type ReportSection } from '@/src/services/admin-directory.service'
 import type { MonitoringParams } from '@/src/services/admin-monitoring.service'
@@ -108,9 +109,10 @@ export default async function AdminReportsPage({
   if (params.event || (params.org && params.batch))
     return <MonitoringReport params={params} permissions={authorization.permissions} />
 
+  const { program, track } = resolveAdminPageContext(params.program, params.track)
   const context = {
-    programCode: (params.program || 'CPNS').toUpperCase(),
-    trackCode: (params.track || 'SKD').toUpperCase(),
+    programCode: program,
+    trackCode: track,
   }
   const report = await adminDirectoryService.getReportOverview(context)
 
@@ -208,11 +210,11 @@ export default async function AdminReportsPage({
       <AdminBreadcrumbs
         items={[{ label: 'Monitoring', href: '/admin/monitoring' }, { label: 'Reports' }]}
       />
-      <AdminWorkspaceTabs workspace="monitoring" permissions={authorization.permissions} />
       <AdminPageHeader
         title="Reports"
         description={`Ringkasan lintas modul untuk ${report.context.program} / ${report.context.track}. Angka dihitung langsung dari tabel sumber, bukan dari tabel ringkasan yang bisa basi.`}
       />
+      <AdminWorkspaceTabs workspace="monitoring" permissions={authorization.permissions} />
 
       {!report.context.resolved ? (
         <AdminHint tone="amber">

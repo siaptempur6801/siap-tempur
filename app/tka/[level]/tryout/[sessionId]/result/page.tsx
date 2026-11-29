@@ -375,7 +375,7 @@ export default async function TkaResultPage({
                       {/* Progress Bar */}
                       <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
                         <div
-                          className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-indigo-600 transition-all duration-500"
+                          className="h-full rounded-full bg-linear-to-r from-indigo-500 to-indigo-600 transition-all duration-500"
                           style={{ width: `${Math.min(100, Math.max(0, percent))}%` }}
                         />
                       </div>
@@ -410,7 +410,7 @@ export default async function TkaResultPage({
 
           {/* Remedial & Next Action Recommendation */}
           {(automaticRemedialEnabled || (repeatWrongEnabled && !automaticRemedialEnabled)) && (
-            <section className="flex flex-col gap-4 rounded-3xl border-2 border-indigo-200 bg-gradient-to-br from-indigo-50/80 via-white to-blue-50/60 p-6 shadow-sm md:flex-row md:items-center md:justify-between">
+            <section className="flex flex-col gap-4 rounded-3xl border-2 border-indigo-200 bg-linear-to-br from-indigo-50/80 via-white to-blue-50/60 p-6 shadow-sm md:flex-row md:items-center md:justify-between">
               <div className="space-y-1">
                 <div className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-wider text-indigo-700">
                   {automaticRemedialEnabled ? <BookOpenCheck size={16} /> : <RotateCcw size={16} />}
@@ -431,7 +431,7 @@ export default async function TkaResultPage({
                 {automaticRemedialEnabled && remedial?.session && (
                   <Link
                     href={`${base}/remedial/${remedial.session.id}`}
-                    className="st-focus inline-flex h-11 w-full sm:w-[280px] shrink-0 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 text-sm font-bold text-white shadow-md transition hover:bg-indigo-700 active:scale-[0.98]"
+                    className="st-focus inline-flex h-11 w-full sm:w-70 shrink-0 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 text-sm font-bold text-white shadow-md transition hover:bg-indigo-700 active:scale-[0.98]"
                   >
                     <RotateCcw size={17} className="shrink-0" />
                     <span>Mulai Remedial</span>
@@ -440,7 +440,7 @@ export default async function TkaResultPage({
                 {repeatWrongEnabled && !automaticRemedialEnabled && (
                   <Link
                     href={`${base}/wrong-questions`}
-                    className="st-focus inline-flex h-11 w-full sm:w-[280px] shrink-0 items-center justify-center gap-2 rounded-xl bg-slate-950 px-5 text-sm font-bold text-white shadow-md transition hover:bg-slate-800 active:scale-[0.98]"
+                    className="st-focus inline-flex h-11 w-full sm:w-70 shrink-0 items-center justify-center gap-2 rounded-xl bg-slate-950 px-5 text-sm font-bold text-white shadow-md transition hover:bg-slate-800 active:scale-[0.98]"
                   >
                     <RotateCcw size={17} className="shrink-0" />
                     <span>Ulangi Soal Salah</span>

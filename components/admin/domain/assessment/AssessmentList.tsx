@@ -6,10 +6,12 @@ import {
   AdminFeedbackBanner,
   AdminPage,
   AdminPageHeader,
+  AdminRowActions,
   AdminStatusBadge,
   AdminTh,
   adminPrimaryButtonClass,
   adminSecondaryButtonClass,
+  adminTableActionClass,
   adminTableHeadClass,
 } from '@/components/admin/AdminUi'
 import { AdminDataTable } from '@/components/admin/data-display/AdminDataTable'
@@ -76,12 +78,13 @@ export default function AssessmentList({
       />
       <AdminCard>
         {data.exams.length ? (
-          <AdminDataTable className="w-full min-w-[1000px] text-sm">
+          <AdminDataTable className="w-full min-w-250 text-sm">
             <thead className={adminTableHeadClass}>
               <tr>
                 {['Assessment', 'Jenis', 'Soal', 'Kesiapan', 'Status', 'Diperbarui'].map((c) => (
                   <AdminTh key={c}>{c}</AdminTh>
                 ))}
+                <AdminTh align="right">Aksi</AdminTh>
               </tr>
             </thead>
             <tbody className="divide-y">
@@ -120,6 +123,16 @@ export default function AssessmentList({
                     </td>
                     <td className="whitespace-nowrap px-4 text-xs">
                       {formatDateTime(e.updated_at)}
+                    </td>
+                    <td className="px-5">
+                      <AdminRowActions className="justify-end">
+                        <Link
+                          className={adminTableActionClass}
+                          href={href({ assessment: e.id, tab: 'overview' })}
+                        >
+                          Lihat
+                        </Link>
+                      </AdminRowActions>
                     </td>
                   </tr>
                 )

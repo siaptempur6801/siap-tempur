@@ -65,6 +65,9 @@ export default async function QuestionBankEditor({
     ? 'Aset terblokir · perlu diperiksa pada Technical QA'
     : 'Tidak ada blocker aset tercatat'
   const contentSummary = readiness?.blockedContent ? ' · Konten terblokir' : ''
+  const editable =
+    !question ||
+    ['draft', 'revision_required', 'rejected'].includes(String(question.status || '').toLowerCase())
 
   return (
     <div className="flex w-full flex-col gap-6">
@@ -85,6 +88,15 @@ export default async function QuestionBankEditor({
           <AdminReadinessChecklist items={readiness.stages} />
         </section>
       ) : null}
+      {question && !editable ? (
+        <QuestionBankWorkflow
+          question={question}
+          program={program}
+          track={track}
+          returnFilters={returnFilters}
+          canPublish={canPublish}
+        />
+      ) : null}
       <QuestionBankForm
         key={question ? String(question.id) : 'new'}
         detail={detail}
@@ -93,7 +105,7 @@ export default async function QuestionBankEditor({
         subjects={subjects}
         returnFilters={returnFilters}
       />
-      {question ? (
+      {question && editable ? (
         <QuestionBankWorkflow
           question={question}
           program={program}

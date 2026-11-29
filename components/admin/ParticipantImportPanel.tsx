@@ -150,7 +150,7 @@ export default function ParticipantImportPanel({
       </div>
 
       <details className="mt-3">
-        <summary className="cursor-pointer text-[11px] font-semibold uppercase tracking-wide text-muted-foreground hover:text-muted-foreground">
+        <summary className="cursor-pointer text-[11px] font-semibold uppercase tracking-wide text-muted-foreground hover:text-foreground">
           Kolom yang dikenali
         </summary>
         <dl className="mt-2 grid gap-1 sm:grid-cols-2">

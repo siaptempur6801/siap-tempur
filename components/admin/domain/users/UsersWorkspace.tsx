@@ -347,7 +347,7 @@ export default async function AdminUsersPage({
                       <td className="px-5 py-4">
                         <div className="flex flex-col items-end gap-2">
                           <Link
-                            className={adminSecondaryButtonClass}
+                            className={adminTableActionClass}
                             href={`/admin/users/${user.id}?${new URLSearchParams({ returnTo: adminPageHref('/admin/users', hiddenParams, page) })}`}
                           >
                             Lihat User
@@ -376,7 +376,7 @@ export default async function AdminUsersPage({
         <AdminCard className="p-5">
           <AdminSectionHeading
             title="Peran & permission"
-            description="Komposisi peran yang tersedia. Perubahan peran di atas mengikuti daftar ini."
+            description="Komposisi peran dan izin yang tersedia. Buka detail pengguna untuk memberi atau mencabut peran."
           />
           <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {roles.map((role) => (

@@ -8,6 +8,7 @@ import {
   adminSecondaryButtonClass,
   adminTableHeadClass,
 } from '@/components/admin/AdminUi'
+import AdminSubmitButton from '@/components/admin/AdminSubmitButton'
 import { AdminDataTable } from '@/components/admin/data-display/AdminDataTable'
 import { AdminBreadcrumbs } from '@/components/admin/navigation/AdminBreadcrumbs'
 import { formatDateTime, formatRupiah } from '@/lib/admin-format'
@@ -97,9 +98,10 @@ export default async function OrderDetailPage({
           actor.permissions.includes(PERMISSIONS.PAYMENT_MANAGE) ? (
             <form action={syncAdminOrderAction}>
               <input type="hidden" name="order_id" value={orderId} />
-              <button type="submit" className={adminSecondaryButtonClass}>
+              <input type="hidden" name="return_to" value={back} />
+              <AdminSubmitButton variant="secondary" pendingLabel="Menyinkronkan...">
                 Sinkronkan dengan Midtrans
-              </button>
+              </AdminSubmitButton>
             </form>
           ) : undefined
         }
@@ -171,7 +173,11 @@ export default async function OrderDetailPage({
             {userId && actor.permissions.includes(PERMISSIONS.ENTITLEMENT_MANAGE) ? (
               <Link
                 className={`${adminSecondaryButtonClass} shrink-0`}
-                href={`/admin/users/access?${new URLSearchParams({ user: userId, wallet_type: 'exam_token_tka' })}`}
+                href={`/admin/users/access?${new URLSearchParams({
+                  user: userId,
+                  wallet_type: 'exam_token_tka',
+                  returnTo: `/admin/commerce/orders/${orderId}?${new URLSearchParams({ returnTo: back })}`,
+                })}`}
               >
                 Buka penyesuaian Token TKA
               </Link>

@@ -20,6 +20,7 @@ import {
 import { AdminErrorState } from '@/components/admin/feedback/AdminErrorState'
 import { AdminBreadcrumbs } from '@/components/admin/navigation/AdminBreadcrumbs'
 import { adminPageSummary, parseAdminPage } from '@/lib/admin-pagination'
+import { resolveAdminPageContext } from '@/lib/admin-nav'
 import {
   ADMIN_RESOURCE_COPY,
   ADMIN_RESOURCE_PERMISSIONS,
@@ -54,9 +55,10 @@ export default async function AdminResourceWorkspace({
         />
       </AdminPage>
     )
+  const resolvedContext = resolveAdminPageContext(params.program, params.track)
   const context = {
-    programCode: (params.program || 'CPNS').toUpperCase(),
-    trackCode: (params.track || (params.program === 'TKA' ? 'SMP' : 'SKD')).toUpperCase(),
+    programCode: resolvedContext.program,
+    trackCode: resolvedContext.track,
   }
   const pathname = ADMIN_RESOURCE_ROUTES[mode]
   const page = parseAdminPage(params.page)
@@ -178,6 +180,11 @@ export default async function AdminResourceWorkspace({
           <AdminEmptyState
             title="Data tidak ditemukan"
             description="Data tidak tersedia dalam konteks ini. Kembali ke daftar untuk memilih resource lain."
+            action={
+              <Link className={adminSecondaryButtonClass} href={closeHref}>
+                Kembali ke {title}
+              </Link>
+            }
           />
         ) : ProductForm ? (
           <ProductForm

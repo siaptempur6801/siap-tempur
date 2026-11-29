@@ -77,6 +77,8 @@ export default function AdminTableToolbar({
     Number(Boolean(status && hasStatus)) +
     selects.filter(activeSelect).length +
     Number(Boolean(dateRange?.from || dateRange?.to))
+  const hasMoreActiveFilters =
+    selects.slice(1).some(activeSelect) || Boolean(dateRange?.from || dateRange?.to)
   const anyFilter = Boolean(search || activeFilterCount)
 
   return (
@@ -151,12 +153,13 @@ export default function AdminTableToolbar({
               ) : null}
 
               {selects.length > 1 || dateRange ? (
-                <details className="admin-more-filters group">
+                <details
+                  className="admin-more-filters group"
+                  open={hasMoreActiveFilters || undefined}
+                >
                   <summary className={`${adminSecondaryButtonClass} w-fit cursor-pointer`}>
                     Filter lainnya
-                    {selects.slice(1).some(activeSelect) || dateRange?.from || dateRange?.to
-                      ? ' · aktif'
-                      : ''}
+                    {hasMoreActiveFilters ? ' · aktif' : ''}
                   </summary>
                   <div className="mt-3 grid gap-3 rounded-lg bg-muted/60 p-4 sm:grid-cols-2 lg:grid-cols-3">
                     {selects.slice(1).map((select) => (
@@ -236,6 +239,11 @@ export default function AdminTableToolbar({
                 select.defaultValue}
             </span>
           ))}
+          {dateRange?.from || dateRange?.to ? (
+            <span>
+              {' · '}tanggal {dateRange.from || '…'}–{dateRange.to || '…'}
+            </span>
+          ) : null}
           {activeFilterCount ? (
             <>
               {' '}

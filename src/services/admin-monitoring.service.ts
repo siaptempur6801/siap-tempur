@@ -216,3 +216,105 @@ export async function getAdminResult(attemptId: string, contextParams: Monitorin
     ),
   }
 }
+
+export type MonitoringTargetEvent = {
+  id: string
+  title: string
+  status: string
+  starts_at: string | null
+  ends_at: string | null
+}
+
+export type MonitoringTargetBatch = {
+  id: string
+  name: string
+  code: string
+  status: string
+  participant_count: number
+  organization_id: string
+  organization_name: string
+}
+
+export async function listMonitoringTargets({
+  canEvent,
+  canOrg,
+  examId,
+}: {
+  canEvent: boolean
+  canOrg: boolean
+  examId?: string
+}): Promise<{ events: MonitoringTargetEvent[]; batches: MonitoringTargetBatch[] }> {
+  const [events, batches] = await Promise.all([
+    canEvent
+      ? (async (): Promise<MonitoringTargetEvent[]> => {
+          try {
+            const db = await createAdminClient()
+            let allowedEventIds: string[] | null = null
+            if (examId) {
+              const { data: sessionRows, error: sessionError } = await db
+                .from('event_sessions')
+                .select('event_id')
+                .eq('exam_id', examId)
+                .limit(24)
+              if (sessionError) return []
+              allowedEventIds = Array.from(
+                new Set((sessionRows ?? []).map((row) => String(row.event_id)).filter(Boolean)),
+              )
+              if (allowedEventIds.length === 0) return []
+            }
+            let query = db
+              .from('events')
+              .select('id, title, status, starts_at, ends_at')
+              .neq('status', 'archived')
+              .order('starts_at', { ascending: false })
+              .limit(8)
+            if (allowedEventIds) query = query.in('id', allowedEventIds)
+            const { data, error } = await query
+            if (error || !data) return []
+            return data.map((row) => ({
+              id: String(row.id),
+              title: String(row.title || 'Event'),
+              status: String(row.status || 'draft'),
+              starts_at: row.starts_at ? String(row.starts_at) : null,
+              ends_at: row.ends_at ? String(row.ends_at) : null,
+            }))
+          } catch {
+            return []
+          }
+        })()
+      : Promise.resolve([] as MonitoringTargetEvent[]),
+    canOrg
+      ? (async (): Promise<MonitoringTargetBatch[]> => {
+          try {
+            const orgs = await organizationService.listOrganizations({ limit: 6 })
+            const details = await Promise.all(
+              orgs.organizations.map((org) =>
+                organizationService.getOrganization(org.id).catch(() => null),
+              ),
+            )
+            const flat: MonitoringTargetBatch[] = []
+            for (const detail of details) {
+              if (!detail) continue
+              for (const batch of detail.batches) {
+                if (batch.status === 'archived') continue
+                flat.push({
+                  id: batch.id,
+                  name: batch.name,
+                  code: batch.code,
+                  status: batch.status,
+                  participant_count: batch.participant_count,
+                  organization_id: detail.organization.id,
+                  organization_name: detail.organization.name,
+                })
+                if (flat.length >= 8) return flat
+              }
+            }
+            return flat
+          } catch {
+            return []
+          }
+        })()
+      : Promise.resolve([] as MonitoringTargetBatch[]),
+  ])
+  return { events, batches }
+}

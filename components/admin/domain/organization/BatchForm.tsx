@@ -1,12 +1,27 @@
+'use client'
+
 import { saveBatchAction } from '@/app/actions/admin-organization'
-import { AdminField, adminInputClass, adminPrimaryButtonClass } from '@/components/admin/AdminUi'
+import AdminSubmitButton from '@/components/admin/AdminSubmitButton'
+import { AdminField, adminInputClass } from '@/components/admin/AdminUi'
 import { AdminFormActions } from '@/components/admin/forms/AdminFormActions'
 import { AdminFormSection } from '@/components/admin/forms/AdminFormSection'
 import { adminStatusLabel, formatLocalDateTimeInput } from '@/lib/admin-format'
-import { organizationService } from '@/src/services/organization.service'
+import type { organizationService } from '@/src/services/organization.service'
+import { useState } from 'react'
 type Detail = NonNullable<Awaited<ReturnType<typeof organizationService.getOrganization>>>
 type Context = Record<string, string | undefined>
 const BATCH_STATUSES = ['draft', 'active', 'closed', 'archived'] as const
+
+function toUpperCode(value: string) {
+  return value
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 24)
+}
+
 export function BatchForm({
   editingOrg,
   selectedBatch,
@@ -20,6 +35,10 @@ export function BatchForm({
   tab: string
   cancelHref: string
 }) {
+  const [name, setName] = useState(selectedBatch?.name ?? '')
+  const [code, setCode] = useState(selectedBatch?.code ?? '')
+  const [manualCode, setManualCode] = useState(Boolean(selectedBatch?.code))
+
   return (
     <form action={saveBatchAction} data-admin-form>
       <input type="hidden" name="batch_id" value={selectedBatch?.id ?? ''} />
@@ -39,7 +58,14 @@ export function BatchForm({
             name="name"
             required
             minLength={2}
-            defaultValue={selectedBatch?.name ?? ''}
+            value={name}
+            onChange={(event) => {
+              const nextName = event.target.value
+              setName(nextName)
+              if (!selectedBatch && !manualCode) {
+                setCode(nextName.trim() ? toUpperCode(nextName) : '')
+              }
+            }}
             placeholder="CPNS 2026 Batch A"
           />
         </AdminField>
@@ -48,7 +74,11 @@ export function BatchForm({
             className={adminInputClass}
             name="code"
             required
-            defaultValue={selectedBatch?.code ?? ''}
+            value={code}
+            onChange={(event) => {
+              setManualCode(true)
+              setCode(event.target.value.toUpperCase())
+            }}
             placeholder="CPNS-2026-A"
           />
         </AdminField>
@@ -92,9 +122,9 @@ export function BatchForm({
         </AdminField>
       </AdminFormSection>
       <AdminFormActions cancelHref={cancelHref}>
-        <button className={adminPrimaryButtonClass}>
+        <AdminSubmitButton pendingLabel="Menyimpan...">
           {selectedBatch ? 'Simpan batch' : 'Buat batch'}
-        </button>
+        </AdminSubmitButton>
       </AdminFormActions>
     </form>
   )

@@ -11,7 +11,6 @@ import {
   adminSecondaryButtonClass,
 } from '@/components/admin/AdminUi'
 import ConfirmSubmit from '@/components/admin/ConfirmSubmit'
-import { AdminFormActions } from '@/components/admin/forms/AdminFormActions'
 import { AdminFormSection } from '@/components/admin/forms/AdminFormSection'
 import { adminDirectoryService, roleLabel } from '@/src/services/admin-directory.service'
 export async function UserAccessForms({
@@ -55,7 +54,7 @@ export async function UserAccessForms({
             </select>
           </AdminField>
         </AdminFormSection>
-        <AdminFormActions cancelHref={returnTo}>
+        <div className="flex justify-end">
           <ConfirmSubmit
             title="Simpan perubahan status pengguna?"
             message="Status akun akan diperbarui setelah konfirmasi."
@@ -68,35 +67,38 @@ export async function UserAccessForms({
               </button>
             }
           />
-        </AdminFormActions>
+        </div>
       </form>
     )
   const roles = await adminDirectoryService.listRoles()
+  const availableRoles = roles.filter((role) => !assignedRoles?.includes(role.code))
   return (
     <section className="flex flex-col gap-4">
-      <form action={assignUserRoleAction} data-admin-form>
-        {context}
-        <AdminFormSection title="Berikan peran">
-          <AdminField label="Peran">
-            <select className={adminInputClass} name="role_code" required defaultValue="">
-              <option value="">Pilih peran</option>
-              {roles
-                .filter((role) => !assignedRoles?.includes(role.code))
-                .map((role) => (
+      {availableRoles.length > 0 ? (
+        <form action={assignUserRoleAction} data-admin-form>
+          {context}
+          <AdminFormSection title="Berikan peran">
+            <AdminField label="Peran">
+              <select className={adminInputClass} name="role_code" required defaultValue="">
+                <option value="">Pilih peran</option>
+                {availableRoles.map((role) => (
                   <option key={role.code} value={role.code}>
                     {roleLabel(role.code)}
                   </option>
                 ))}
-            </select>
-          </AdminField>
-        </AdminFormSection>
-        <AdminSubmitButton variant="secondary">Berikan peran</AdminSubmitButton>
-      </form>
+              </select>
+            </AdminField>
+          </AdminFormSection>
+          <AdminSubmitButton variant="secondary">Berikan peran</AdminSubmitButton>
+        </form>
+      ) : (
+        <p className="rounded-lg border border-border bg-muted px-4 py-3 text-sm text-muted-foreground">
+          Pengguna sudah memiliki semua peran yang tersedia.
+        </p>
+      )}
       {assignedRoles?.length ? (
-        <details>
-          <summary className="cursor-pointer text-sm font-medium">
-            Kelola peran yang diberikan
-          </summary>
+        <div className="rounded-lg border border-border bg-card p-4">
+          <p className="text-sm font-semibold text-foreground">Cabut peran yang terpasang</p>
           <div className="mt-3 flex flex-wrap gap-3">
             {assignedRoles.map((role) => (
               <form key={role} action={revokeUserRoleAction}>
@@ -114,7 +116,7 @@ export async function UserAccessForms({
               </form>
             ))}
           </div>
-        </details>
+        </div>
       ) : null}
     </section>
   )

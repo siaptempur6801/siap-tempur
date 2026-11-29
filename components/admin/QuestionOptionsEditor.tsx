@@ -11,7 +11,7 @@ import QuestionImageButton from '@/components/admin/QuestionImageButton'
 
 import { parseQuestionOptions } from '@/lib/question-options'
 import { Plus, Trash2 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 const QuestionRichTextEditor = dynamic(() => import('@/components/admin/QuestionRichTextEditor'), {
   loading: () => (
@@ -194,6 +194,30 @@ export default function QuestionOptionsEditor({
   const [rows, setRows] = useState<OptionRow[]>(() => parseDefaultValue(defaultValue))
   const isCategory = questionType === 'category'
   const isSingleChoice = questionType === 'single_choice'
+  const onChangeRef = useRef(onChange)
+  useEffect(() => {
+    onChangeRef.current = onChange
+  }, [onChange])
+  useEffect(() => {
+    if (questionType !== 'single_choice') return
+    setRows((current) => {
+      const correctCount = current.filter((row) => row.isCorrect === true).length
+      if (correctCount <= 1) return current
+      let keptFirst = false
+      const normalized = current.map((row) => {
+        if (row.isCorrect === true) {
+          if (!keptFirst) {
+            keptFirst = true
+            return row
+          }
+          return { ...row, isCorrect: false }
+        }
+        return row
+      })
+      onChangeRef.current?.(JSON.stringify(normalized.map(({ id: _id, ...row }) => row)))
+      return normalized
+    })
+  }, [questionType])
   const serialized = useMemo(() => JSON.stringify(rows.map(({ id: _id, ...row }) => row)), [rows])
   function changeRows(updater: (rows: OptionRow[]) => OptionRow[]) {
     const next = updater(rows)

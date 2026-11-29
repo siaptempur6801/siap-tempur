@@ -1,8 +1,11 @@
-import { adjustWalletAction, upsertVoucherAction } from '@/app/actions/admin-platform'
+import { upsertVoucherAction } from '@/app/actions/admin-platform'
 import AdminPagination from '@/components/admin/AdminPagination'
 import AdminTableToolbar from '@/components/admin/AdminTableToolbar'
 import AdminSubmitButton from '@/components/admin/AdminSubmitButton'
 import AdminWorkspaceTabs from '@/components/admin/AdminWorkspaceTabs'
+import WalletAdjustForm from '@/components/admin/WalletAdjustForm'
+import { AdminBreadcrumbs } from '@/components/admin/navigation/AdminBreadcrumbs'
+import { adminReturnUrl } from '@/lib/admin-return-url'
 import {
   AdminBadge,
   AdminCard,
@@ -37,7 +40,7 @@ import {
   walletTypeLabel,
 } from '@/src/services/admin-platform.service'
 import { authorizationService } from '@/src/services/authorization.service'
-import { Coins, Plus, Ticket, UserCheck, Wallet } from 'lucide-react'
+import { ArrowLeft, Coins, Plus, Ticket, UserCheck, Wallet } from 'lucide-react'
 import Link from '@/components/admin/navigation/AdminLink'
 
 /**
@@ -50,7 +53,7 @@ import Link from '@/components/admin/navigation/AdminLink'
  *
  * Otorisasi rincinya ada di database. Yang paling penting:
  * `admin_adjust_wallet` MENOLAK penyesuaian dompet sendiri, karena token
- * bernilai uang dan mem bolehkannya sama dengan memberi akses cetak uang.
+ * bernilai uang dan membolehkannya sama dengan memberi akses cetak uang.
  * Halaman ini menyembunyikan tombolnya untuk dompet sendiri supaya tidak
  * menawarkan aksi yang pasti ditolak.
  */
@@ -65,6 +68,7 @@ type SearchParams = {
   voucher?: string
   wallet_page?: string
   entitlement_page?: string
+  returnTo?: string
   ok?: string
   error?: string
 }
@@ -187,6 +191,8 @@ export default async function AdminEntitlementsPage({
     ? (vouchers.find((voucher) => voucher.id === params.voucher) ?? null)
     : null
   const isSelf = selectedUserId === actorId
+  const backHref = params.returnTo ? adminReturnUrl(params.returnTo, '/admin/users') : ''
+  const selectedUserName = selectedWallet?.full_name || 'Pengguna terpilih'
 
   const backQuery = new URLSearchParams()
   if (walletSearch) backQuery.set('wallet_q', walletSearch)
@@ -196,6 +202,7 @@ export default async function AdminEntitlementsPage({
   if (selectedUserId) backQuery.set('user', selectedUserId)
   if (params.wallet_page) backQuery.set('wallet_page', params.wallet_page)
   if (params.entitlement_page) backQuery.set('entitlement_page', params.entitlement_page)
+  if (backHref) backQuery.set('returnTo', backHref)
   const hidden = (
     <>
       <input type="hidden" name="return_wallet_q" value={walletSearch} />
@@ -210,13 +217,113 @@ export default async function AdminEntitlementsPage({
 
   return (
     <AdminPage>
+      <AdminBreadcrumbs
+        items={[{ label: 'Pengguna', href: '/admin/users' }, { label: 'Akses & token' }]}
+      />
       <AdminPageHeader
         title="Akses dan token"
-        description="Kelola token ujian, voucher, dan hak akses fitur yang dimiliki pengguna. Semua penyalur token lewat voucher dan penyesuaian saldo tercatat permanen di buku besar dompet."
+        description="Kelola token ujian, voucher, dan hak akses fitur yang dimiliki pengguna. Semua penyaluran token lewat voucher dan penyesuaian saldo tercatat permanen di buku besar dompet."
+        action={
+          backHref ? (
+            <Link className={adminSecondaryButtonClass} href={backHref}>
+              <ArrowLeft size={16} />
+              Kembali
+            </Link>
+          ) : undefined
+        }
       />
       <AdminWorkspaceTabs workspace="users" permissions={authorization.permissions} />
 
       <AdminFeedbackBanner ok={params.ok} error={params.error} />
+
+      {selectedUserId ? (
+        <AdminCard className="border-info-border bg-muted/60 p-5">
+          <AdminSectionHeading
+            title={`Riwayat & penyesuaian · ${selectedUserName}`}
+            description={
+              selectedWallet
+                ? `${walletTypeLabel(selectedWallet.wallet_type)} · saldo ${formatNumber(selectedWallet.balance)}`
+                : 'Pengguna ini belum punya dompet; penyesuaian pertama akan membuatnya.'
+            }
+            action={
+              <Link
+                className={adminSecondaryButtonClass}
+                href={`/admin/users/access?${(() => {
+                  const query = new URLSearchParams(backQuery)
+                  query.delete('user')
+                  return query.toString()
+                })()}`}
+              >
+                Tutup
+              </Link>
+            }
+          />
+
+          {isSelf ? (
+            <p className="mt-4 rounded-lg border border-warning-border bg-warning-muted px-4 py-3 text-sm font-medium text-warning">
+              Ini dompet Anda sendiri. Penyesuaian saldo untuk diri sendiri ditolak oleh database —
+              token bernilai uang, jadi membolehkannya sama dengan memberi akses cetak uang. Minta
+              pemegang <code className="font-mono">entitlement.manage</code> lain bila memang perlu.
+            </p>
+          ) : (
+            <WalletAdjustForm
+              userId={selectedUserId}
+              defaultWalletType={
+                selectedWallet?.wallet_type ?? (params.wallet_type || 'exam_token_cpns')
+              }
+              walletOptions={WALLET_TYPES.map((type) => ({
+                value: type,
+                label: walletTypeLabel(type),
+              }))}
+              hiddenFields={hidden}
+            />
+          )}
+
+          <div className="mt-4">
+            <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+              Riwayat transaksi ({transactions.transactions.length} terbaru dari{' '}
+              {transactions.total})
+            </div>
+            {transactions.transactions.length === 0 ? (
+              <p className="mt-2 text-sm font-semibold text-muted-foreground">
+                Belum ada transaksi untuk pengguna ini.
+              </p>
+            ) : (
+              <div className="mt-2 divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
+                {transactions.transactions.map((tx) => (
+                  <div
+                    key={tx.id}
+                    className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold text-foreground">
+                        {transactionSourceLabel(tx.source_type)}
+                      </div>
+                      <div className="mt-0.5 text-xs font-medium text-muted-foreground">
+                        {formatDateTime(tx.created_at)}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-4">
+                      <span
+                        className={cn(
+                          'font-mono text-sm font-semibold',
+                          tx.amount > 0 ? 'text-success' : 'text-danger',
+                        )}
+                      >
+                        {tx.amount > 0 ? '+' : ''}
+                        {tx.amount}
+                      </span>
+                      <span className="text-xs font-medium text-muted-foreground">
+                        saldo {formatNumber(tx.balance_after)}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </AdminCard>
+      ) : null}
 
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
         <AdminMetric
@@ -314,7 +421,7 @@ export default async function AdminEntitlementsPage({
                 Kode
               </span>
               <input
-                className={adminInputClass}
+                className={`${adminInputClass} uppercase`}
                 name="code"
                 required
                 minLength={3}
@@ -421,7 +528,7 @@ export default async function AdminEntitlementsPage({
             description="Buat voucher pertama untuk membagikan token lewat kode."
           />
         ) : (
-          <AdminDataTable className="w-full min-w-[900px] text-left text-sm">
+          <AdminDataTable className="w-full min-w-225 text-left text-sm">
             <thead className={adminTableHeadClass}>
               <tr>
                 <AdminTh>Kode</AdminTh>
@@ -533,7 +640,7 @@ export default async function AdminEntitlementsPage({
             description="Tidak ada dompet yang cocok dengan filter ini."
           />
         ) : (
-          <AdminDataTable className="w-full min-w-[820px] text-left text-sm">
+          <AdminDataTable className="w-full min-w-205 text-left text-sm">
             <thead className={adminTableHeadClass}>
               <tr>
                 <AdminTh>Pengguna</AdminTh>
@@ -606,155 +713,17 @@ export default async function AdminEntitlementsPage({
               wallet_type: params.wallet_type,
               status: params.status,
               user: params.user,
+              returnTo: params.returnTo,
             }}
             summary={adminPageSummary(
               parseListPage(params.wallet_page).page,
               wallets.wallets.length,
               wallets.total,
+              LIST_PAGE_SIZE,
             )}
             noun="dompet"
             pageKey="wallet_page"
           />
-        ) : null}
-
-        {selectedUserId ? (
-          <div className="border-t border-border bg-muted/70 p-5">
-            <AdminSectionHeading
-              title="Riwayat & penyesuaian"
-              description={
-                selectedWallet
-                  ? `${selectedWallet.full_name} · ${walletTypeLabel(selectedWallet.wallet_type)} · saldo ${formatNumber(selectedWallet.balance)}`
-                  : 'Pengguna ini belum punya dompet; penyesuaian pertama akan membuatnya.'
-              }
-              action={
-                <Link
-                  className="text-sm font-semibold text-muted-foreground hover:text-foreground"
-                  href={`/admin/users/access?${(() => {
-                    const query = new URLSearchParams(backQuery)
-                    query.delete('user')
-                    return query.toString()
-                  })()}`}
-                >
-                  Tutup
-                </Link>
-              }
-            />
-
-            {isSelf ? (
-              <p className="mt-4 rounded-lg border border-warning-border bg-warning-muted px-4 py-3 text-sm font-medium text-warning">
-                Ini dompet Anda sendiri. Penyesuaian saldo untuk diri sendiri ditolak oleh database
-                — token bernilai uang, jadi mem bolehkannya sama dengan memberi akses cetak uang.
-                Minta pemegang <code className="font-mono">entitlement.manage</code> lain bila
-                memang perlu.
-              </p>
-            ) : (
-              <form
-                action={adjustWalletAction}
-                className="mt-4 grid gap-3 rounded-lg border border-border bg-card p-4 xl:grid-cols-[1fr_1fr_1.6fr_auto]"
-              >
-                {hidden}
-                <input type="hidden" name="user_id" value={selectedUserId} />
-                <label className="space-y-1.5">
-                  <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                    Jumlah
-                  </span>
-                  <input
-                    className={adminInputClass}
-                    name="amount"
-                    type="number"
-                    step="1"
-                    min="-1000000"
-                    max="1000000"
-                    required
-                    placeholder="mis. 10 atau -5"
-                  />
-                  <span className="block text-[11px] font-medium text-muted-foreground">
-                    Positif menambah, negatif mengurangi. Maks 1.000.000.
-                  </span>
-                </label>
-                <label className="space-y-1.5">
-                  <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                    Tipe dompet
-                  </span>
-                  <select
-                    className={adminInputClass}
-                    name="wallet_type"
-                    defaultValue={
-                      selectedWallet?.wallet_type ?? (params.wallet_type || 'exam_token_cpns')
-                    }
-                  >
-                    {WALLET_TYPES.map((type) => (
-                      <option key={type} value={type}>
-                        {walletTypeLabel(type)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="space-y-1.5">
-                  <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                    Alasan (wajib)
-                  </span>
-                  <input
-                    className={adminInputClass}
-                    name="reason"
-                    required
-                    minLength={3}
-                    placeholder="mis. kompensasi gangguan tryout"
-                  />
-                </label>
-                <div className="flex items-end">
-                  <AdminSubmitButton pendingLabel="Menyesuaikan...">
-                    <Coins size={16} />
-                    Sesuaikan
-                  </AdminSubmitButton>
-                </div>
-              </form>
-            )}
-
-            <div className="mt-4">
-              <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                Riwayat transaksi ({transactions.transactions.length} terbaru dari{' '}
-                {transactions.total})
-              </div>
-              {transactions.transactions.length === 0 ? (
-                <p className="mt-2 text-sm font-semibold text-muted-foreground">
-                  Belum ada transaksi untuk pengguna ini.
-                </p>
-              ) : (
-                <div className="mt-2 divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
-                  {transactions.transactions.map((tx) => (
-                    <div
-                      key={tx.id}
-                      className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
-                    >
-                      <div className="min-w-0">
-                        <div className="text-sm font-semibold text-foreground">
-                          {transactionSourceLabel(tx.source_type)}
-                        </div>
-                        <div className="mt-0.5 text-xs font-medium text-muted-foreground">
-                          {formatDateTime(tx.created_at)}
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-4">
-                        <span
-                          className={cn(
-                            'font-mono text-sm font-semibold',
-                            tx.amount > 0 ? 'text-success' : 'text-danger',
-                          )}
-                        >
-                          {tx.amount > 0 ? '+' : ''}
-                          {tx.amount}
-                        </span>
-                        <span className="text-xs font-medium text-muted-foreground">
-                          saldo {formatNumber(tx.balance_after)}
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
         ) : null}
       </AdminCard>
 
@@ -789,7 +758,7 @@ export default async function AdminEntitlementsPage({
             description="Belum ada hak akses fitur yang tercatat untuk filter ini."
           />
         ) : (
-          <AdminDataTable className="w-full min-w-[900px] text-left text-sm">
+          <AdminDataTable className="w-full min-w-225 text-left text-sm">
             <thead className={adminTableHeadClass}>
               <tr>
                 <AdminTh>Pengguna</AdminTh>
@@ -850,11 +819,13 @@ export default async function AdminEntitlementsPage({
               wallet_type: params.wallet_type,
               status: params.status,
               user: params.user,
+              returnTo: params.returnTo,
             }}
             summary={adminPageSummary(
               parseListPage(params.entitlement_page).page,
               entitlements.entitlements.length,
               entitlements.total,
+              LIST_PAGE_SIZE,
             )}
             noun="entitlement"
             pageKey="entitlement_page"

@@ -34,6 +34,7 @@ import { AdminErrorState } from '@/components/admin/feedback/AdminErrorState'
 import { AdminBreadcrumbs } from '@/components/admin/navigation/AdminBreadcrumbs'
 import { AdminTabs } from '@/components/admin/navigation/AdminTabs'
 import { formatDateTime, formatLocalDateTimeInput } from '@/lib/admin-format'
+import { resolveAdminPageContext } from '@/lib/admin-nav'
 import { adminEventStatusLabel } from '@/lib/admin-event-format'
 import { adminOffset, adminPageSummary, parseAdminPage } from '@/lib/admin-pagination'
 import { adminReturnUrl } from '@/lib/admin-return-url'
@@ -99,8 +100,9 @@ export default async function EventsRoute({
         description="Hubungi pengelola untuk akses Event."
       />
     )
-  const program = params.program || 'CPNS'
-  const track = params.track || (program === 'TKA' ? 'SMP' : 'SKD')
+  const resolvedContext = resolveAdminPageContext(params.program, params.track)
+  const program = resolvedContext.program
+  const track = resolvedContext.track
   const context = await catalogContextService.resolve({ programCode: program, trackCode: track })
   const db = await createAdminClient()
   const listQuery = new URLSearchParams({ program, track })
@@ -215,9 +217,15 @@ export default async function EventsRoute({
         ...extra,
         ...(nextTab === 'participants'
           ? {
-              participant_search: params.participant_search || '',
-              participant_status: params.participant_status || '',
-              participant_page: params.participant_page || '1',
+              ...(params.participant_search
+                ? { participant_search: params.participant_search }
+                : {}),
+              ...(params.participant_status
+                ? { participant_status: params.participant_status }
+                : {}),
+              ...(params.participant_page && params.participant_page !== '1'
+                ? { participant_page: params.participant_page }
+                : {}),
             }
           : {}),
       })
@@ -291,6 +299,7 @@ export default async function EventsRoute({
                   total={selector.total}
                   page={selector.page}
                   maxListHeightClass="max-h-64"
+                  defaultDomain={program}
                 />
               </div>
               <AdminField
@@ -589,10 +598,10 @@ export default async function EventsRoute({
                   action={sessionTabActions}
                 />
                 {sessions.length > 0 ? (
-                  <ul className="flex flex-col gap-6">
+                  <ul className="flex flex-col gap-4">
                     {sessions.map((session) => (
-                      <li key={session.id} className="flex flex-col gap-4">
-                        <div className="flex flex-col gap-4">
+                      <li key={session.id}>
+                        <AdminCard className="flex flex-col gap-4 p-5">
                           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                             <h3 className="min-w-0 break-words text-sm font-semibold">
                               {session.name}
@@ -632,6 +641,7 @@ export default async function EventsRoute({
                                         total={selector.total}
                                         page={selector.page}
                                         maxListHeightClass="max-h-64"
+                                        defaultDomain={program}
                                       />
                                     </div>
                                     <AdminField
@@ -747,7 +757,7 @@ export default async function EventsRoute({
                               </dd>
                             </div>
                           </dl>
-                        </div>
+                        </AdminCard>
                       </li>
                     ))}
                   </ul>

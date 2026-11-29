@@ -8,7 +8,7 @@ import {
   adminRoleLabel,
   adminWorkspaceIsActive,
   defaultContextForPath,
-  effectiveAdminContext,
+  resolveAdminPageContext,
   adminPathUsesProgramContext,
   tracksForProgram,
   visibleAdminNavGroups,
@@ -318,9 +318,10 @@ export default function UnifiedAdminShell({
   // Konteks efektif dihitung dari SATU fungsi bersama halaman, sehingga header
   // dan isi halaman tidak pernah lagi mengatakan konteks yang berbeda.
   const fallbackContext = defaultContextForPath(pathname)
-  const routeContext = effectiveAdminContext(
-    searchParams.get('domain') || searchParams.get('program') || fallbackContext.program,
-    searchParams.get('level') || searchParams.get('track') || fallbackContext.track,
+  const routeContext = resolveAdminPageContext(
+    searchParams.get('domain') || searchParams.get('program'),
+    searchParams.get('level') || searchParams.get('track'),
+    fallbackContext,
   )
   const routeProgram = routeContext.program
   const routeTrack = routeContext.track
@@ -398,7 +399,11 @@ export default function UnifiedAdminShell({
   }
 
   function changeProgram(program: string) {
-    const nextTrack = tracksForProgram(program)[0] || 'SKD'
+    const validTracks = tracksForProgram(program)
+    const nextTrack =
+      program.toUpperCase() === 'TKA' && validTracks.includes('SMP')
+        ? 'SMP'
+        : validTracks[0] || 'SKD'
     navigateContext(program, nextTrack)
   }
 

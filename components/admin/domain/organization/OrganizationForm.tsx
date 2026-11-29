@@ -1,11 +1,31 @@
+'use client'
+
 import { saveOrganizationAction } from '@/app/actions/admin-organization'
-import { AdminField, adminInputClass, adminPrimaryButtonClass } from '@/components/admin/AdminUi'
+import AdminSubmitButton from '@/components/admin/AdminSubmitButton'
+import { AdminField, adminInputClass } from '@/components/admin/AdminUi'
 import { AdminFormActions } from '@/components/admin/forms/AdminFormActions'
 import { AdminFormSection } from '@/components/admin/forms/AdminFormSection'
-import { organizationService, organizationTypeLabel } from '@/src/services/organization.service'
+import type { organizationService } from '@/src/services/organization.service'
+import { useState } from 'react'
 type Detail = NonNullable<Awaited<ReturnType<typeof organizationService.getOrganization>>>
 type Context = Record<string, string | undefined>
-const ORG_TYPES = ['instansi', 'sekolah', 'komunitas', 'lainnya'] as const
+const ORG_TYPES = [
+  { value: 'instansi', label: 'Instansi' },
+  { value: 'sekolah', label: 'Sekolah' },
+  { value: 'komunitas', label: 'Komunitas' },
+  { value: 'lainnya', label: 'Lainnya' },
+] as const
+
+function toUpperCode(value: string) {
+  return value
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 24)
+}
+
 export function OrganizationForm({
   editingOrg,
   params,
@@ -17,6 +37,10 @@ export function OrganizationForm({
   tab: string
   cancelHref: string
 }) {
+  const [name, setName] = useState(editingOrg?.name ?? '')
+  const [code, setCode] = useState(editingOrg?.code ?? '')
+  const [manualCode, setManualCode] = useState(Boolean(editingOrg?.code))
+
   return (
     <form action={saveOrganizationAction} data-admin-form>
       <input type="hidden" name="id" value={editingOrg?.id ?? ''} />
@@ -33,7 +57,14 @@ export function OrganizationForm({
             name="name"
             required
             minLength={2}
-            defaultValue={editingOrg?.name ?? ''}
+            value={name}
+            onChange={(event) => {
+              const nextName = event.target.value
+              setName(nextName)
+              if (!editingOrg && !manualCode) {
+                setCode(nextName.trim() ? toUpperCode(nextName) : '')
+              }
+            }}
             placeholder="Dinas Pendidikan Kota Medan"
           />
         </AdminField>
@@ -42,7 +73,11 @@ export function OrganizationForm({
             className={adminInputClass}
             name="code"
             required
-            defaultValue={editingOrg?.code ?? ''}
+            value={code}
+            onChange={(event) => {
+              setManualCode(true)
+              setCode(event.target.value.toUpperCase())
+            }}
             placeholder="DINAS-MEDAN"
           />
         </AdminField>
@@ -53,8 +88,8 @@ export function OrganizationForm({
             defaultValue={editingOrg?.type ?? 'instansi'}
           >
             {ORG_TYPES.map((type) => (
-              <option key={type} value={type}>
-                {organizationTypeLabel(type)}
+              <option key={type.value} value={type.value}>
+                {type.label}
               </option>
             ))}
           </select>
@@ -129,9 +164,9 @@ export function OrganizationForm({
         </AdminField>
       </AdminFormSection>
       <AdminFormActions cancelHref={cancelHref}>
-        <button className={adminPrimaryButtonClass}>
+        <AdminSubmitButton pendingLabel="Menyimpan...">
           {editingOrg ? 'Simpan perubahan' : 'Buat instansi'}
-        </button>
+        </AdminSubmitButton>
       </AdminFormActions>
     </form>
   )

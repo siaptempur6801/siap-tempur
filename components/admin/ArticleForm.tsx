@@ -15,9 +15,9 @@ import {
   adminSecondaryButtonClass,
 } from '@/components/admin/AdminUi'
 import { createClient } from '@/lib/utils/supabase/client'
-import { Image as ImageIcon, Loader2 } from 'lucide-react'
+import { Image as ImageIcon, Loader2, Trash2 } from 'lucide-react'
 import Link from '@/components/admin/navigation/AdminLink'
-import { useActionState, useRef, useState } from 'react'
+import { useActionState, useEffect, useRef, useState } from 'react'
 import { useFormStatus } from 'react-dom'
 import { toast } from 'sonner'
 
@@ -41,6 +41,7 @@ type ArticleFormValues = {
 interface ArticleFormProps {
   title: string
   returnTo: string
+  submitLabel?: string
   action: (prevState: ArticleActionState, formData: FormData) => Promise<ArticleActionState>
   defaultValues?: ArticleFormValues
 }
@@ -48,7 +49,17 @@ interface ArticleFormProps {
 const initialState: ArticleActionState = { success: false, message: '' }
 const ARTICLE_IMAGE_BUCKET = 'article-images'
 
-function SubmitButton() {
+function toSlug(value: string) {
+  return value
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 180)
+}
+
+function SubmitButton({ label }: { label: string }) {
   const { pending } = useFormStatus()
   return (
     <button type="submit" disabled={pending} className={adminPrimaryButtonClass}>
@@ -58,7 +69,7 @@ function SubmitButton() {
           Menyimpan...
         </>
       ) : (
-        'Simpan draft'
+        label
       )}
     </button>
   )
@@ -68,16 +79,36 @@ function FieldLabel({ children }: { children: React.ReactNode }) {
   return <span className={adminLabelClass}>{children}</span>
 }
 
-export default function ArticleForm({ title, action, defaultValues, returnTo }: ArticleFormProps) {
+export default function ArticleForm({
+  title,
+  submitLabel = 'Simpan draft',
+  action,
+  defaultValues,
+  returnTo,
+}: ArticleFormProps) {
   const [state, formAction] = useActionState(action, initialState)
   const [articleTitle, setArticleTitle] = useState(defaultValues?.title || '')
   const [slug, setSlug] = useState(defaultValues?.slug || '')
+  const [manualSlug, setManualSlug] = useState(Boolean(defaultValues?.slug))
   const [category, setCategory] = useState(defaultValues?.category || '')
   const [excerpt, setExcerpt] = useState(defaultValues?.excerpt || '')
   const [content, setContent] = useState(defaultValues?.content || '')
   const [coverImageUrl, setCoverImageUrl] = useState(defaultValues?.cover_image_url || '')
   const [isUploadingCover, setIsUploadingCover] = useState(false)
+  const [dirty, setDirty] = useState(false)
   const coverInputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (!dirty) return
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault()
+      event.returnValue = ''
+    }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [dirty])
+
+  const hasValidCoverPreview = /^https?:\/\//i.test(coverImageUrl.trim())
 
   const handleCoverUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
@@ -104,6 +135,7 @@ export default function ArticleForm({ title, action, defaultValues, returnTo }: 
         .upload(fileName, file)
       if (uploadError) throw new Error(uploadError.message)
       const { data } = supabase.storage.from(ARTICLE_IMAGE_BUCKET).getPublicUrl(fileName)
+      setDirty(true)
       setCoverImageUrl(data.publicUrl)
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Gagal mengupload cover')
@@ -129,7 +161,12 @@ export default function ArticleForm({ title, action, defaultValues, returnTo }: 
       />
 
       <section>
-        <form data-admin-form className="admin-article-form" action={formAction}>
+        <form
+          data-admin-form
+          className="admin-article-form"
+          action={formAction}
+          onSubmit={() => setDirty(false)}
+        >
           <input type="hidden" name="return_to" value={returnTo} />
           {state.message ? (
             <div
@@ -146,19 +183,44 @@ export default function ArticleForm({ title, action, defaultValues, returnTo }: 
               <input
                 name="title"
                 value={articleTitle}
-                onChange={(event) => setArticleTitle(event.target.value)}
+                onChange={(event) => {
+                  const nextTitle = event.target.value
+                  setDirty(true)
+                  setArticleTitle(nextTitle)
+                  if (!manualSlug) setSlug(toSlug(nextTitle))
+                }}
                 required
                 minLength={3}
                 maxLength={160}
                 className={adminInputClass}
               />
             </label>
-            <label className="space-y-1.5">
-              <FieldLabel>Slug</FieldLabel>
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <label htmlFor="article-slug-input">
+                  <FieldLabel>Slug</FieldLabel>
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDirty(true)
+                    setManualSlug(false)
+                    setSlug(toSlug(articleTitle))
+                  }}
+                  className="text-xs font-medium text-info hover:underline"
+                >
+                  Buat dari judul
+                </button>
+              </div>
               <input
+                id="article-slug-input"
                 name="slug"
                 value={slug}
-                onChange={(event) => setSlug(event.target.value)}
+                onChange={(event) => {
+                  setDirty(true)
+                  setManualSlug(true)
+                  setSlug(event.target.value)
+                }}
                 required
                 minLength={3}
                 maxLength={180}
@@ -168,7 +230,7 @@ export default function ArticleForm({ title, action, defaultValues, returnTo }: 
               <span className="block break-all text-xs font-medium text-muted-foreground">
                 URL publik: /blog/{slug || 'slug-artikel'}
               </span>
-            </label>
+            </div>
           </AdminFormSection>
 
           <AdminFormSection title="Kategori & Media">
@@ -177,7 +239,10 @@ export default function ArticleForm({ title, action, defaultValues, returnTo }: 
               <input
                 name="category"
                 value={category}
-                onChange={(event) => setCategory(event.target.value)}
+                onChange={(event) => {
+                  setDirty(true)
+                  setCategory(event.target.value)
+                }}
                 maxLength={80}
                 placeholder="Tips, Berita, Strategi SKD"
                 className={adminInputClass}
@@ -206,11 +271,27 @@ export default function ArticleForm({ title, action, defaultValues, returnTo }: 
                   name="cover_image_url"
                   type="url"
                   value={coverImageUrl}
-                  onChange={(event) => setCoverImageUrl(event.target.value)}
+                  onChange={(event) => {
+                    setDirty(true)
+                    setCoverImageUrl(event.target.value)
+                  }}
                   placeholder="https://..."
                   aria-describedby="article-cover-image-hint"
                   className={adminInputClass}
                 />
+                {coverImageUrl ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDirty(true)
+                      setCoverImageUrl('')
+                    }}
+                    className={adminSecondaryButtonClass}
+                  >
+                    <Trash2 size={15} aria-hidden="true" />
+                    Hapus cover
+                  </button>
+                ) : null}
               </div>
               <input
                 type="file"
@@ -226,6 +307,16 @@ export default function ArticleForm({ title, action, defaultValues, returnTo }: 
               >
                 JPG, PNG, WebP, atau GIF. Maksimal 2MB.
               </span>
+              {hasValidCoverPreview ? (
+                <div className="pt-1">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={coverImageUrl.trim()}
+                    alt="Pratinjau cover artikel"
+                    className="max-h-40 rounded-lg border border-border object-cover"
+                  />
+                </div>
+              ) : null}
             </div>
           </AdminFormSection>
 
@@ -234,7 +325,10 @@ export default function ArticleForm({ title, action, defaultValues, returnTo }: 
             <textarea
               name="excerpt"
               value={excerpt}
-              onChange={(event) => setExcerpt(event.target.value)}
+              onChange={(event) => {
+                setDirty(true)
+                setExcerpt(event.target.value)
+              }}
               maxLength={320}
               rows={3}
               className={`${adminInputClass} resize-y`}
@@ -246,12 +340,18 @@ export default function ArticleForm({ title, action, defaultValues, returnTo }: 
 
           <div className="space-y-1.5">
             <FieldLabel>Konten artikel</FieldLabel>
-            <ArticleRichTextEditor content={content} onChange={setContent} />
+            <ArticleRichTextEditor
+              content={content}
+              onChange={(nextContent) => {
+                setDirty(true)
+                setContent(nextContent)
+              }}
+            />
             <input type="hidden" name="content" value={content} />
           </div>
 
           <AdminFormActions cancelHref={returnTo}>
-            <SubmitButton />
+            <SubmitButton label={submitLabel} />
           </AdminFormActions>
         </form>
       </section>

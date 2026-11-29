@@ -54,6 +54,7 @@ export default async function EditArticlePage({
     <ArticleForm
       returnTo={returnTo}
       title="Edit Artikel"
+      submitLabel={row.status === 'draft' ? 'Simpan draft' : 'Simpan perubahan'}
       action={updateArticle.bind(null, row.id)}
       defaultValues={row}
     />

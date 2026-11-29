@@ -146,7 +146,7 @@ export default async function AdminQuestionsPanel(props: AdminQuestionsPanelProp
             description={pageSummary ? adminPageSummaryLabel(pageSummary, 'soal') : undefined}
           />
         </div>
-        <AdminDataTable caption="Daftar bank soal" className="w-full min-w-[1050px] text-sm">
+        <AdminDataTable caption="Daftar bank soal" className="w-full min-w-262.5 text-sm">
           <thead className={adminTableHeadClass}>
             <tr>
               {['Soal', 'Taksonomi', 'Jenis', 'Review', 'Status', 'Diperbarui', 'Aksi'].map(
@@ -230,6 +230,12 @@ export default async function AdminQuestionsPanel(props: AdminQuestionsPanelProp
                       <span className="text-xs text-muted-foreground">Terkunci</span>
                     ) : (
                       <AdminRowActions>
+                        <Link className={adminTableActionClass} href={editHref('questions', id)}>
+                          Ubah
+                        </Link>
+                        <Link className={adminTableActionClass} href={editHref('questions', id)}>
+                          Ubah
+                        </Link>
                         <Link
                           className={adminTableActionClass}
                           href={reviewHref}

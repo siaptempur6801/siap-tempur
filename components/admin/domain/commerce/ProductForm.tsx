@@ -1,6 +1,7 @@
 import { saveProductAction } from '@/app/actions/admin-v2'
+import AdminSubmitButton from '@/components/admin/AdminSubmitButton'
 import { ContextFields, s, type ViewRow } from '@/components/admin/AdminResourceShared'
-import { AdminField, adminInputClass, adminPrimaryButtonClass } from '@/components/admin/AdminUi'
+import { AdminField, adminInputClass } from '@/components/admin/AdminUi'
 import { AdminFormActions } from '@/components/admin/forms/AdminFormActions'
 import { AdminFormSection } from '@/components/admin/forms/AdminFormSection'
 import ProductAvailabilityFields from '@/components/admin/ProductAvailabilityFields'
@@ -65,7 +66,7 @@ export default async function ProductForm({
         title="Harga & Akses"
         description="Harga, masa berlaku, dan token yang didapat peserta."
       >
-        <AdminField label="Harga">
+        <AdminField label="Harga" hint="Nominal dalam Rupiah (IDR), isi 0 bila gratis.">
           <input
             className={adminInputClass}
             name="price"
@@ -75,7 +76,10 @@ export default async function ProductForm({
           />
         </AdminField>
         <input type="hidden" name="current_price" value={price ? s(price.amount) : ''} />
-        <AdminField label="Token yang diberikan">
+        <AdminField
+          label="Token yang diberikan"
+          hint="Jumlah token yang langsung masuk ke dompet pengguna."
+        >
           <input
             className={adminInputClass}
             name="token_grant"
@@ -84,7 +88,10 @@ export default async function ProductForm({
             defaultValue={grant ?? ''}
           />
         </AdminField>
-        <AdminField label="Durasi hari">
+        <AdminField
+          label="Durasi hari"
+          hint="Opsional. Kosongkan jika masa berlaku tidak dibatasi."
+        >
           <input
             className={adminInputClass}
             name="duration_days"
@@ -105,10 +112,10 @@ export default async function ProductForm({
         />
       </AdminFormSection>
       <AdminFormActions cancelHref={returnTo}>
-        <button className={adminPrimaryButtonClass}>
+        <AdminSubmitButton pendingLabel="Menyimpan...">
           <Save size={16} />
           {product ? 'Simpan perubahan' : 'Simpan produk'}
-        </button>
+        </AdminSubmitButton>
       </AdminFormActions>
     </form>
   )

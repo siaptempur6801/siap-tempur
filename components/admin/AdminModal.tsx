@@ -15,9 +15,9 @@ const triggerVariants = {
 
 const sizes = {
   md: 'max-w-xl',
-  lg: 'max-w-xl',
-  xl: 'max-w-2xl',
-  wide: 'max-w-2xl',
+  lg: 'max-w-2xl',
+  xl: 'max-w-3xl',
+  wide: 'max-w-4xl',
 } as const
 
 type AdminModalProps = {

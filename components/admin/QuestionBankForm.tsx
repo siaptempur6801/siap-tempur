@@ -226,6 +226,7 @@ export default function QuestionBankForm({
   const { confirm, dialog } = useAdminConfirm()
   const [dirty, setDirty] = useState(false)
   const [preview, setPreview] = useState(false)
+  const previewRef = useRef<HTMLElement>(null)
   const listHref = `/admin/content/questions?${new URLSearchParams({ program, track, ...returnFilters })}`
   const [values, setValues] = useState({
     subject: q
@@ -240,7 +241,7 @@ export default function QuestionBankForm({
     cognitiveLevel: text(q?.cognitive_level),
     estimatedSeconds: text(q?.estimated_seconds),
     sourceReference: text(q?.source_reference),
-    changeReason: q ? '' : 'Soal baru',
+    changeReason: q ? 'Pembaruan draf soal' : 'Soal baru',
   })
   const [options, setOptions] = useState(serializeOptionRows(detail.options))
   const subjectId = subjects.find((s) => s.code === values.subject)?.id
@@ -300,6 +301,9 @@ export default function QuestionBankForm({
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
   }, [dirty])
+  useEffect(() => {
+    if (preview) previewRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [preview])
   const input = (key: keyof typeof values) => ({
     name: key,
     'aria-label': labels[key],
@@ -602,6 +606,7 @@ export default function QuestionBankForm({
                 fieldId="qb-changeReason"
                 error={state.fields?.changeReason}
                 hint="Wajib diisi agar riwayat versi mudah dipahami."
+                as="div"
                 className="md:col-span-2"
               >
                 <input
@@ -610,6 +615,22 @@ export default function QuestionBankForm({
                   required
                   maxLength={2000}
                 />
+                {editable ? (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {['Perbaikan redaksi', 'Perbaikan kunci jawaban', 'Lengkapi pembahasan'].map(
+                      (reason) => (
+                        <button
+                          key={reason}
+                          type="button"
+                          onClick={() => update('changeReason', reason)}
+                          className="rounded-md border border-border bg-muted px-2 py-1 text-xs font-medium text-muted-foreground transition hover:border-primary hover:text-foreground"
+                        >
+                          {reason}
+                        </button>
+                      ),
+                    )}
+                  </div>
+                ) : null}
               </AdminField>
             </div>
           </AdminFormSection>
@@ -661,6 +682,7 @@ export default function QuestionBankForm({
       </form>
       {preview ? (
         <section
+          ref={previewRef}
           aria-label="Pratinjau soal"
           className="scroll-mt-24 space-y-4 rounded-lg border border-info-border bg-info-muted/40 p-4 sm:p-5"
         >

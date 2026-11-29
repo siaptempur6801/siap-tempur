@@ -29,23 +29,30 @@ export default function AdminSearchInput({
     },
     [],
   )
-  function update(text: string) {
+  function submitQuery(text: string) {
+    const form = input.current?.form
+    if (!form) return
+    const params = new URLSearchParams()
+    for (const [key, val] of new FormData(form))
+      if (
+        typeof val === 'string' &&
+        val &&
+        !['page', 'participant_page', 'question_page', 'selector_page'].includes(key)
+      )
+        params.set(key, val)
+    if (text) params.set(name, text)
+    else params.delete(name)
+    router.replace(adminHref(`${pathname}?${params}`), { scroll: false })
+  }
+  function update(text: string, immediate = false) {
     setQuery(text)
     if (timer.current) clearTimeout(timer.current)
+    if (immediate) {
+      submitQuery(text)
+      return
+    }
     timer.current = setTimeout(() => {
-      const form = input.current?.form
-      if (!form) return
-      const params = new URLSearchParams()
-      for (const [key, val] of new FormData(form))
-        if (
-          typeof val === 'string' &&
-          val &&
-          !['page', 'participant_page', 'question_page', 'selector_page'].includes(key)
-        )
-          params.set(key, val)
-      if (text) params.set(name, text)
-      else params.delete(name)
-      router.replace(adminHref(`${pathname}?${params}`), { scroll: false })
+      submitQuery(text)
     }, 450)
   }
   return (
@@ -65,7 +72,7 @@ export default function AdminSearchInput({
           type="button"
           aria-label="Hapus pencarian"
           onClick={() => {
-            update('')
+            update('', true)
             input.current?.focus()
           }}
         >

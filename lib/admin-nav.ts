@@ -364,6 +364,31 @@ export function effectiveAdminContext(
   return resolveAdminContext(program, track) ?? ADMIN_DEFAULT_CONTEXT
 }
 
+/**
+ * Resolve page-level context from partial or lowercase query inputs.
+ * Falls back to SMP for TKA and SKD for CPNS when track is omitted or invalid.
+ */
+export function resolveAdminPageContext(
+  program?: string | null,
+  track?: string | null,
+  fallback: AdminContext = ADMIN_DEFAULT_CONTEXT,
+): AdminContext {
+  const normalizedProgram = program?.trim().toUpperCase()
+  const resolvedProgram =
+    normalizedProgram === 'CPNS' || normalizedProgram === 'TKA'
+      ? normalizedProgram
+      : fallback.program
+  const validTracks = tracksForProgram(resolvedProgram)
+  const normalizedTrack = track?.trim().toUpperCase()
+  const resolvedTrack =
+    normalizedTrack && validTracks.includes(normalizedTrack)
+      ? normalizedTrack
+      : resolvedProgram === 'TKA'
+        ? 'SMP'
+        : 'SKD'
+  return { program: resolvedProgram, track: resolvedTrack }
+}
+
 /** Track yang sah untuk sebuah program. */
 export function tracksForProgram(program: string): string[] {
   const wanted = program.trim().toUpperCase()

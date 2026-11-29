@@ -243,7 +243,7 @@ export function AdminFeedbackBanner({ ok, error }: { ok?: string; error?: string
       )}
     >
       <Icon className="mt-0.5 shrink-0" size={16} />
-      <span className={isError ? 'text-danger' : 'text-muted-foreground'}>{error || ok}</span>
+      <span className={isError ? 'text-danger' : 'text-success'}>{error || ok}</span>
     </div>
   )
 }
@@ -279,12 +279,14 @@ export function AdminMetric({
   helper,
   icon,
   tone = 'neutral',
+  className,
 }: {
   label: string
   value: number | string
   helper?: string
   icon?: ReactNode
   tone?: 'neutral' | 'blue' | 'green' | 'yellow' | 'orange' | 'red' | 'violet'
+  className?: string
 }) {
   const tones = {
     neutral: 'bg-muted text-foreground',
@@ -296,7 +298,7 @@ export function AdminMetric({
     violet: 'bg-info-muted text-info',
   }
   return (
-    <div className="rounded-lg border border-border bg-card p-4 ">
+    <div className={cn('rounded-lg border border-border bg-card p-4', className)}>
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-sm font-medium text-muted-foreground">{label}</p>

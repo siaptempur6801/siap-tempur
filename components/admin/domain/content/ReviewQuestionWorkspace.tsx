@@ -341,7 +341,7 @@ export default function ReviewQuestionWorkspace({
                   </form>
                 ) : null}
 
-                {canClaim && !canAssignOthers ? (
+                {canClaim ? (
                   <form
                     action={assignContentReviewerAction}
                     className="rounded-lg border border-info-border bg-info-muted/60 p-4"
@@ -427,6 +427,9 @@ export default function ReviewQuestionWorkspace({
               id="edit-question"
               title="Ubah draf / revisi"
               description="Ubah konten dan klasifikasi. Simpan sebelum mengirim kembali ke review."
+              defaultOpen={['draft', 'revision_required', 'rejected'].includes(
+                String(selected.status || '').toLowerCase(),
+              )}
               className="xl:col-span-2 xl:col-start-1"
             >
               <ReviewDraftForm action={saveContentDraftAction} className="admin-review-draft-form">
@@ -626,7 +629,7 @@ export default function ReviewQuestionWorkspace({
             </AdminCard>
           </section>
 
-          <AdminCard className="min-w-0 p-5">
+          <AdminCard className="min-w-0 p-5 xl:col-span-2">
             <AdminSectionHeading
               title="Riwayat versi soal"
               description="Salinan perubahan disimpan untuk audit dan pemulihan konten."

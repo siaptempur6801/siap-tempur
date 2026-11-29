@@ -1,5 +1,6 @@
 'use client'
 
+import AdminDurationSecondsInput from '@/components/admin/AdminDurationSecondsInput'
 import AdminSubmitButton from '@/components/admin/AdminSubmitButton'
 import {
   AdminBadge,
@@ -67,6 +68,7 @@ export default function AssessmentForm({
   closeHref,
   returnTo,
   canActivate = false,
+  defaultEditing = false,
 }: {
   action: (formData: FormData) => void | Promise<void>
   program: string
@@ -85,6 +87,7 @@ export default function AssessmentForm({
   closeHref: string
   returnTo?: string
   canActivate?: boolean
+  defaultEditing?: boolean
 }) {
   const typeById = useMemo(() => new Map(examTypes.map((type) => [type.id, type])), [examTypes])
   const editedTypeCode = editedExam ? (typeById.get(editedExam.exam_type_id)?.code ?? '') : ''
@@ -121,7 +124,7 @@ export default function AssessmentForm({
   const [questionCount, setQuestionCount] = useState(Math.max(1, initialQuestionCount))
   const [manualTitle, setManualTitle] = useState(Boolean(editedExam?.title))
   const [title, setTitle] = useState(editedExam?.title ?? '')
-  const [isEditing, setIsEditing] = useState(!editedExam)
+  const [isEditing, setIsEditing] = useState(!editedExam || defaultEditing)
   const isDrill = examTypeCode === 'DRILL'
   const needsManualDrillSelection = Boolean(
     isDrill && editedExam && editedSection && !drillRule && !initialNode,
@@ -130,6 +133,9 @@ export default function AssessmentForm({
     program.toUpperCase() === 'TKA' &&
     track.toUpperCase() === 'SMP' &&
     isTkaTokenAssessment('SMP', examTypeCode)
+  const [tokenCost, setTokenCost] = useState(
+    String(editedExam?.token_cost ?? (requiresTkaToken ? 1 : 0)),
+  )
   const poolTooSmall =
     isDrill && (!selectedNode || questionCount > selectedNode.availableQuestionCount)
 
@@ -172,6 +178,14 @@ export default function AssessmentForm({
               onChange={(event) => {
                 const nextType = event.target.value
                 setExamTypeCode(nextType)
+                if (
+                  program.toUpperCase() === 'TKA' &&
+                  track.toUpperCase() === 'SMP' &&
+                  isTkaTokenAssessment('SMP', nextType) &&
+                  Number(tokenCost) < 1
+                ) {
+                  setTokenCost('1')
+                }
                 if (nextType === 'DRILL' && !manualTitle) {
                   setTitle(generatedDrillTitle(subjectByCode.get(subjectCode), selectedNode))
                 }
@@ -342,12 +356,12 @@ export default function AssessmentForm({
         <AdminField
           label="Durasi pengerjaan (detik)"
           hint="Masukkan detik. Contoh: 1.800 detik = 30 menit."
+          fieldId="exam-duration-seconds"
+          as="div"
         >
-          <input
-            className={adminInputClass}
+          <AdminDurationSecondsInput
+            id="exam-duration-seconds"
             name="duration_seconds"
-            type="number"
-            min="1"
             required
             defaultValue={editedExam?.duration_seconds ?? (isDrill ? 1200 : '')}
           />
@@ -407,7 +421,8 @@ export default function AssessmentForm({
                 name="token_cost"
                 type="number"
                 min={requiresTkaToken ? '1' : '0'}
-                defaultValue={editedExam?.token_cost ?? 0}
+                value={tokenCost}
+                onChange={(event) => setTokenCost(event.target.value)}
               />
             </AdminField>
           </div>
@@ -471,6 +486,7 @@ export default function AssessmentForm({
               setSubjectCode(initialSubject?.code ?? '')
               setKnowledgeNodeId(initialNode?.id ?? '')
               setQuestionCount(Math.max(1, initialQuestionCount))
+              setTokenCost(String(editedExam.token_cost ?? (requiresTkaToken ? 1 : 0)))
               setManualTitle(Boolean(editedExam.title))
               setTitle(editedExam.title)
               setIsEditing(false)

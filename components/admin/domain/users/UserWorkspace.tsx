@@ -13,6 +13,7 @@ import {
 import { AdminDataTable } from '@/components/admin/data-display/AdminDataTable'
 import { RolePermissions } from '@/components/admin/domain/users/RolePermissions'
 import { UserAccessForms } from '@/components/admin/domain/users/UserAccessForms'
+import WalletAdjustForm from '@/components/admin/WalletAdjustForm'
 import { AdminBreadcrumbs } from '@/components/admin/navigation/AdminBreadcrumbs'
 import { AdminTabs } from '@/components/admin/navigation/AdminTabs'
 import { formatDateTime, formatNumber, formatRupiah } from '@/lib/admin-format'
@@ -235,11 +236,39 @@ export default async function UserDetailPage({
               </AdminDataTable>
             </AdminCard>
           </section>
+          <section>
+            <h2 className="mb-3 font-semibold">Penyesuaian saldo token</h2>
+            <AdminCard className="p-5">
+              {userId === actor.userId ? (
+                <p className="rounded-lg border border-warning-border bg-warning-muted px-4 py-3 text-sm font-medium text-warning">
+                  Ini dompet Anda sendiri. Penyesuaian saldo untuk diri sendiri ditolak oleh
+                  database — minta pemegang <code className="font-mono">entitlement.manage</code>{' '}
+                  lain bila memang perlu.
+                </p>
+              ) : (
+                <WalletAdjustForm
+                  userId={userId}
+                  defaultWalletType={
+                    access.wallets[0]?.wallet_type
+                      ? String(access.wallets[0].wallet_type)
+                      : 'exam_token_cpns'
+                  }
+                  walletOptions={[
+                    { value: 'exam_token_cpns', label: walletTypeLabel('exam_token_cpns') },
+                    { value: 'exam_token_tka', label: walletTypeLabel('exam_token_tka') },
+                    { value: 'exam_token', label: walletTypeLabel('exam_token') },
+                  ]}
+                  returnTo={self}
+                  className="grid gap-3 xl:grid-cols-[1fr_1fr_1.6fr_auto]"
+                />
+              )}
+            </AdminCard>
+          </section>
           <Link
             className={adminSecondaryButtonClass}
             href={`/admin/users/access?${new URLSearchParams({ user: userId, q: name, returnTo: self })}`}
           >
-            Kelola token & voucher
+            Kelola token &amp; voucher
           </Link>
         </>
       )}
@@ -269,7 +298,7 @@ export default async function UserDetailPage({
                 <tr key={o.id}>
                   <td>
                     <Link
-                      className="text-info"
+                      className="font-medium text-info hover:underline"
                       href={`/admin/commerce/orders/${o.id}?${new URLSearchParams({ returnTo: self })}`}
                     >
                       {o.order_number}
@@ -289,7 +318,7 @@ export default async function UserDetailPage({
             pathname={href}
             params={{ tab, returnTo: back }}
             summary={adminPageSummary(orders.page, orders.rows.length, orders.total)}
-            noun="order"
+            noun="pesanan"
           />
         </AdminCard>
       )}

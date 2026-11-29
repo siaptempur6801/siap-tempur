@@ -204,7 +204,7 @@ export default async function TkaDiagnosticPage({
         </section>
 
         {!activeTrack && (
-          <section className="flex flex-col gap-2 rounded-2xl border border-amber-200/80 bg-gradient-to-br from-amber-50/70 to-orange-50/40 p-5 text-sm font-semibold text-amber-900 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+          <section className="flex flex-col gap-2 rounded-2xl border border-amber-200/80 bg-linear-to-br from-amber-50/70 to-orange-50/40 p-5 text-sm font-semibold text-amber-900 shadow-sm sm:flex-row sm:items-center sm:justify-between">
             <span>
               Jalur belajar TKA {level} belum aktif. Aktifkan dulu agar hasil pemetaan tersimpan di
               profilmu.

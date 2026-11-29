@@ -17,7 +17,7 @@ import { AdminDataTable } from '@/components/admin/data-display/AdminDataTable'
 import { AdminErrorState } from '@/components/admin/feedback/AdminErrorState'
 import { AdminBreadcrumbs } from '@/components/admin/navigation/AdminBreadcrumbs'
 import { formatDateTime } from '@/lib/admin-format'
-import { adminLandingPath } from '@/lib/admin-nav'
+import { adminLandingPath, resolveAdminPageContext } from '@/lib/admin-nav'
 import { PERMISSIONS } from '@/src/auth/permissions'
 import { getAdminDashboard } from '@/src/services/admin-dashboard.service'
 import { authorizationService } from '@/src/services/authorization.service'
@@ -52,9 +52,10 @@ export default async function AdminOverview({
     )
   }
 
+  const resolved = resolveAdminPageContext(params.program, params.track)
   const context = {
-    programCode: (params.program || 'CPNS').toUpperCase(),
-    trackCode: (params.track || (params.program === 'TKA' ? 'SMP' : 'SKD')).toUpperCase(),
+    programCode: resolved.program,
+    trackCode: resolved.track,
   }
   let data
   try {
@@ -72,6 +73,10 @@ export default async function AdminOverview({
     (review?.counts.technical || 0) +
     (review?.counts.revisionRequired || 0) +
     (review?.counts.draft || 0)
+  const canMonitoring =
+    data.canEvents ||
+    permissions.has(PERMISSIONS.ORGANIZATION_MANAGE) ||
+    permissions.has(PERMISSIONS.REPORT_READ)
   const metrics = [
     data.canExams
       ? {
@@ -88,7 +93,11 @@ export default async function AdminOverview({
         }
       : null,
     data.canExams
-      ? { label: 'Pengerjaan hari ini', value: data.attemptsToday, href: href('/admin/monitoring') }
+      ? {
+          label: 'Pengerjaan hari ini',
+          value: data.attemptsToday,
+          href: href(canMonitoring ? '/admin/monitoring' : '/admin/assessments'),
+        }
       : null,
     data.canContent
       ? { label: 'Konten perlu tindakan', value: needsReview, href: href('/admin/content/review') }
@@ -148,7 +157,11 @@ export default async function AdminOverview({
             (m) =>
               m && (
                 <Link key={m.label} href={m.href} className="rounded-lg focus-visible:outline-2">
-                  <AdminMetric label={m.label} value={m.value} />
+                  <AdminMetric
+                    label={m.label}
+                    value={m.value}
+                    className="transition-colors hover:border-primary/40 hover:bg-muted/30"
+                  />
                 </Link>
               ),
           )}
@@ -168,7 +181,7 @@ export default async function AdminOverview({
                     <li key={item.text}>
                       <Link
                         href={item.href}
-                        className="flex items-center justify-between gap-4 py-3 text-sm"
+                        className="-mx-2 flex items-center justify-between gap-4 rounded-md px-2 py-3 text-sm transition-colors hover:bg-muted/50"
                       >
                         <span>{item.text}</span>
                         <span className="flex shrink-0 items-center gap-2 font-medium text-info">
@@ -299,6 +312,16 @@ export default async function AdminOverview({
               {permissions.has(PERMISSIONS.ORGANIZATION_MANAGE) && (
                 <Link className={adminSecondaryButtonClass} href="/admin/organizations">
                   Instansi
+                </Link>
+              )}
+              {permissions.has(PERMISSIONS.ENTITLEMENT_MANAGE) && (
+                <Link className={adminSecondaryButtonClass} href="/admin/users/access">
+                  Akses &amp; token
+                </Link>
+              )}
+              {permissions.has(PERMISSIONS.REPORT_READ) && (
+                <Link className={adminSecondaryButtonClass} href="/admin/monitoring/reports">
+                  Laporan
                 </Link>
               )}
             </div>

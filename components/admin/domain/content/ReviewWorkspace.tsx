@@ -26,6 +26,7 @@ import { AdminFormSection } from '@/components/admin/forms/AdminFormSection'
 import { AdminBreadcrumbs } from '@/components/admin/navigation/AdminBreadcrumbs'
 import { AdminTabs } from '@/components/admin/navigation/AdminTabs'
 import { adminStatusLabel, formatDateTime } from '@/lib/admin-format'
+import { resolveAdminPageContext } from '@/lib/admin-nav'
 import { adminPageSummary, parseAdminPage } from '@/lib/admin-pagination'
 import { adminReturnUrl } from '@/lib/admin-return-url'
 import { isLegacyHistoryPlaceholder } from '@/lib/question-source'
@@ -125,9 +126,13 @@ export default async function ContentReviewWorkspace({
   if (!canEnter) redirect('/cpns/dashboard')
   const canManageQuestions = permissions.has(PERMISSIONS.QUESTION_MANAGE)
 
+  const resolvedContext = resolveAdminPageContext(params.program, params.track, {
+    program: 'TKA',
+    track: 'SMP',
+  })
   const context = {
-    programCode: (params.program || 'TKA').toUpperCase(),
-    trackCode: (params.track || 'SMP').toUpperCase(),
+    programCode: resolvedContext.program,
+    trackCode: resolvedContext.track,
   }
   if (params.new === '1' && canManageQuestions) {
     const createQuery = new URLSearchParams({
@@ -385,13 +390,18 @@ export default async function ContentReviewWorkspace({
           hiddenFields={{ view: params.view, returnTo: params.returnTo }}
           search={params.q || ''}
           status={params.status || ''}
-          statusOptions={[
-            ...REVIEW_STATUS_OPTIONS.map((status) => ({
-              value: status,
-              label: status === 'submitted' ? 'Diajukan untuk review' : adminStatusLabel(status),
-            })),
-            { value: 'all', label: 'Semua status' },
-          ]}
+          statusOptions={
+            rawParams.view && ['approved', 'rejected', 'blocked'].includes(rawParams.view)
+              ? undefined
+              : [
+                  ...REVIEW_STATUS_OPTIONS.map((status) => ({
+                    value: status,
+                    label:
+                      status === 'submitted' ? 'Diajukan untuk review' : adminStatusLabel(status),
+                  })),
+                  { value: 'all', label: 'Semua status' },
+                ]
+          }
           statusPlaceholder="Perlu tindakan"
           placeholder="Cari kode atau isi soal..."
           resultCount={data.total}
@@ -609,9 +619,15 @@ export default async function ContentReviewWorkspace({
                   return (
                     <tr key={id}>
                       <td className="max-w-md">
-                        <p className="font-medium">
+                        <Link
+                          href={workspaceHref(
+                            { ...params, program, track },
+                            { question: id, new: undefined },
+                          )}
+                          className="font-medium text-foreground transition-colors hover:text-primary hover:underline"
+                        >
                           {s(question.question_code) || 'Tanpa kode'} · v{n(question.version)}
-                        </p>
+                        </Link>
                         <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
                           {s(question.stem)
                             .replace(/<[^>]*>/g, ' ')

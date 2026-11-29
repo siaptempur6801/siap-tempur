@@ -34,7 +34,7 @@ export default function AdminWorkspaceTabs({
     const value = pathContext?.[key] ?? params.get(key)
     if (value) context.set(key, value)
   }
-  if (workspace === 'users') {
+  if (workspace === 'users' && pathname.startsWith('/admin/users/access')) {
     const user = pathContext?.userId ?? params.get('user')
     if (user) context.set('user', user)
   }
@@ -64,7 +64,7 @@ export default function AdminWorkspaceTabs({
             {
               label: 'Umum',
               href: '/admin/settings',
-              active: pathname === '/admin/settings',
+              active: !pathname.startsWith('/admin/settings/audit'),
               visible: has(PERMISSIONS.SETTINGS_MANAGE),
             },
             {

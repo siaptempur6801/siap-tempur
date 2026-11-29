@@ -50,6 +50,32 @@ function eventStatusOptions(currentStatus?: string) {
   return options
 }
 
+function eventCodeFromTitle(value: string) {
+  return value
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 24)
+}
+
+function wibDateStr(daysFromToday: number) {
+  const nowWib = new Date(Date.now() + 7 * 3600_000)
+  nowWib.setUTCDate(nowWib.getUTCDate() + daysFromToday)
+  return nowWib.toISOString().slice(0, 10)
+}
+
+function nextWeekendDates() {
+  const nowWib = new Date(Date.now() + 7 * 3600_000)
+  const day = nowWib.getUTCDay()
+  const daysToSaturday = (6 - day + 7) % 7 || 7
+  return {
+    sat: wibDateStr(daysToSaturday),
+    sun: wibDateStr(daysToSaturday + 1),
+  }
+}
+
 export default function EventWorkflowForm({
   event,
   assessmentSummary,
@@ -74,6 +100,8 @@ export default function EventWorkflowForm({
   showInformationHeading?: boolean
 }) {
   const [exam, setExam] = useState(selectedId || '')
+  const [manualCode, setManualCode] = useState(Boolean(event?.code))
+  const [flyerUrl, setFlyerUrl] = useState(event?.flyer_image_url || '')
   const [values, setValues] = useState<Record<string, string>>({
     title: event?.title || '',
     code: event?.code || '',
@@ -96,7 +124,14 @@ export default function EventWorkflowForm({
   ]
 
   function updateValue(name: string, value: string) {
-    setValues((current) => ({ ...current, [name]: value }))
+    if (name === 'code') setManualCode(true)
+    setValues((current) => {
+      const next = { ...current, [name]: value }
+      if (name === 'title' && !event && !manualCode) {
+        next.code = value.trim() ? eventCodeFromTitle(value) : ''
+      }
+      return next
+    })
     setStepError('')
   }
 
@@ -194,7 +229,23 @@ export default function EventWorkflowForm({
         </nav>
       )}
 
-      <form data-admin-form noValidate action={saveEventAction} className="flex flex-col gap-6">
+      <form
+        data-admin-form
+        noValidate
+        action={saveEventAction}
+        onSubmit={(submitEvent) => {
+          for (const stepIndex of [0, 1, 2]) {
+            const issue = issueForStep(stepIndex)
+            if (issue) {
+              submitEvent.preventDefault()
+              setStepError(issue)
+              if (!event) setActiveStep(stepIndex)
+              return
+            }
+          }
+        }}
+        className="flex flex-col gap-6"
+      >
         <input type="hidden" name="workflow" value="1" />
         <input type="hidden" name="return_to" value={returnTo} />
         <input type="hidden" name="program_code" value={assessment?.domain || program} />
@@ -232,6 +283,7 @@ export default function EventWorkflowForm({
               label="URL gambar event"
               fieldId="event-flyer"
               hint="Opsional. Tautan gambar harus dapat diakses."
+              as="div"
               className="min-w-0"
             >
               <input
@@ -239,9 +291,22 @@ export default function EventWorkflowForm({
                 className={adminInputClass}
                 name="flyer_image_url"
                 type="url"
-                defaultValue={event?.flyer_image_url || ''}
-                onChange={() => setStepError('')}
+                value={flyerUrl}
+                onChange={(e) => {
+                  setFlyerUrl(e.target.value)
+                  setStepError('')
+                }}
               />
+              {/^https?:\/\//i.test(flyerUrl.trim()) ? (
+                <div className="pt-2">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={flyerUrl.trim()}
+                    alt="Pratinjau gambar event"
+                    className="max-h-32 rounded-lg border border-border object-cover"
+                  />
+                </div>
+              ) : null}
             </AdminField>
             <AdminField
               label="Status event"
@@ -282,6 +347,7 @@ export default function EventWorkflowForm({
                   name="next_exam_id"
                   total={total}
                   page={page}
+                  defaultDomain={program}
                 />
               </div>
             </AdminFormSection>
@@ -326,6 +392,40 @@ export default function EventWorkflowForm({
           >
             {input('starts_at', 'Waktu mulai', 'datetime-local', true)}
             {input('ends_at', 'Waktu berakhir', 'datetime-local', true)}
+            <div className="flex flex-wrap items-center gap-1.5 sm:col-span-2">
+              <span className="mr-1 text-xs font-medium text-muted-foreground">Isi cepat:</span>
+              <button
+                type="button"
+                onClick={() => {
+                  const tomorrow = wibDateStr(1)
+                  updateValue('starts_at', `${tomorrow}T08:00`)
+                  updateValue('ends_at', `${tomorrow}T17:00`)
+                }}
+                className="rounded-md border border-border bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground transition hover:border-primary hover:text-foreground"
+              >
+                Besok 08:00–17:00
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const { sat, sun } = nextWeekendDates()
+                  updateValue('starts_at', `${sat}T08:00`)
+                  updateValue('ends_at', `${sun}T21:00`)
+                }}
+                className="rounded-md border border-border bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground transition hover:border-primary hover:text-foreground"
+              >
+                Sabtu–Minggu depan
+              </button>
+              {values.starts_at ? (
+                <button
+                  type="button"
+                  onClick={() => updateValue('registration_end', values.starts_at)}
+                  className="rounded-md border border-border bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground transition hover:border-primary hover:text-foreground"
+                >
+                  Samakan tutup pendaftaran dgn mulai
+                </button>
+              ) : null}
+            </div>
           </AdminFormSection>
         </div>
 
@@ -378,7 +478,7 @@ export default function EventWorkflowForm({
           </AdminFormSection>
         </div>
 
-        {stepError && !event && activeStep !== 3 && (
+        {stepError && (Boolean(event) || activeStep !== 3) && (
           <p id="event-form-error" role="alert" className="-mt-3 text-sm font-medium text-danger">
             {stepError}
           </p>

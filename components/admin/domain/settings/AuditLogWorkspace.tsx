@@ -68,6 +68,9 @@ export default async function AdminAuditPage({ searchParams }: { searchParams: P
         ]),
     ).values(),
   ]
+  if (params.actor && !actors.some((actorOption) => actorOption.value === params.actor)) {
+    actors.unshift({ value: params.actor, label: 'Pelaku terpilih' })
+  }
   return (
     <AdminPage>
       <AdminBreadcrumbs
@@ -116,7 +119,7 @@ export default async function AdminAuditPage({ searchParams }: { searchParams: P
       <AdminCard>
         <AdminDataTable
           caption="Audit Log"
-          className="min-w-[900px]"
+          className="min-w-225"
           empty={
             !data.logs.length
               ? {
@@ -171,7 +174,7 @@ export default async function AdminAuditPage({ searchParams }: { searchParams: P
                                 <p className="mb-1 text-xs text-muted-foreground">
                                   {String(label)}
                                 </p>
-                                <pre className="max-h-52 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-muted p-3 text-xs">
+                                <pre className="max-h-52 overflow-auto whitespace-pre-wrap wrap-break-word rounded-lg bg-muted p-3 text-xs">
                                   {JSON.stringify(payload, null, 2)}
                                 </pre>
                               </div>

@@ -7,6 +7,8 @@ import {
   AdminMetric,
   AdminPage,
   AdminPageHeader,
+  AdminSectionHeading,
+  AdminStatusBadge,
   adminPrimaryButtonClass,
   adminSecondaryButtonClass,
 } from '@/components/admin/AdminUi'
@@ -15,10 +17,16 @@ import MonitoringAssignmentScope from '@/components/admin/domain/monitoring/Moni
 import { AdminErrorState } from '@/components/admin/feedback/AdminErrorState'
 import { AdminBreadcrumbs } from '@/components/admin/navigation/AdminBreadcrumbs'
 import Link from '@/components/admin/navigation/AdminLink'
+import { formatDateTime } from '@/lib/admin-format'
 import { adminPageSummary } from '@/lib/admin-pagination'
 import { adminReturnUrl } from '@/lib/admin-return-url'
+import { cn } from '@/lib/utils'
 import { PERMISSIONS } from '@/src/auth/permissions'
-import { getAdminMonitoring, type MonitoringParams } from '@/src/services/admin-monitoring.service'
+import {
+  getAdminMonitoring,
+  listMonitoringTargets,
+  type MonitoringParams,
+} from '@/src/services/admin-monitoring.service'
 import { authorizationService } from '@/src/services/authorization.service'
 
 export default async function MonitoringPage({
@@ -76,44 +84,143 @@ export default async function MonitoringPage({
   const self = `/admin/monitoring?${query}`
 
   if (!params.event && !(params.org && params.batch)) {
+    const targets = await listMonitoringTargets({
+      canEvent,
+      canOrg,
+      examId: params.exam,
+    })
+    const hasQuickTargets = targets.events.length > 0 || targets.batches.length > 0
     return (
       <AdminPage>
         <AdminBreadcrumbs items={[{ label: 'Monitoring' }]} />
         <AdminPageHeader
           title="Monitoring"
-          description="Pantau peserta melalui Event atau Instansi, dan buka laporan untuk ringkasan."
+          description="Pilih event atau batch instansi langsung di bawah, atau buka Laporan untuk ringkasan lintas modul."
         />
         <AdminWorkspaceTabs workspace="monitoring" permissions={actor.permissions} />
-        <AdminCard>
-          <AdminEmptyState
-            title="Pilih Event atau Instansi"
-            description="Buka workspace distribusi, lalu pilih Pantau Peserta. Ringkasan tersedia di tab Laporan."
-            action={
-              <div className="flex flex-wrap gap-3">
-                {canEvent ? (
-                  <Link
-                    className={adminSecondaryButtonClass}
-                    href={params.exam ? `/admin/events?exam=${params.exam}` : '/admin/events'}
-                  >
-                    Event
-                  </Link>
-                ) : null}
-                {canOrg ? (
-                  <Link
-                    className={adminSecondaryButtonClass}
-                    href={
-                      params.exam
-                        ? `/admin/organizations?exam=${params.exam}`
-                        : '/admin/organizations'
-                    }
-                  >
-                    Instansi
-                  </Link>
-                ) : null}
-              </div>
-            }
-          />
-        </AdminCard>
+        {hasQuickTargets ? (
+          <div className="grid gap-4 lg:grid-cols-2">
+            {canEvent ? (
+              <AdminCard className="p-5">
+                <AdminSectionHeading
+                  title="Event terbaru"
+                  description="Buka monitoring peserta langsung dari event aktif atau terjadwal."
+                  action={
+                    <Link
+                      className={adminSecondaryButtonClass}
+                      href={params.exam ? `/admin/events?exam=${params.exam}` : '/admin/events'}
+                    >
+                      Event
+                    </Link>
+                  }
+                />
+                {targets.events.length === 0 ? (
+                  <p className="mt-4 text-sm text-muted-foreground">
+                    Belum ada event aktif yang siap dipantau.
+                  </p>
+                ) : (
+                  <div className="mt-4 divide-y divide-border overflow-hidden rounded-lg border border-border">
+                    {targets.events.map((ev) => (
+                      <Link
+                        key={ev.id}
+                        href={`/admin/monitoring?event=${ev.id}${params.exam ? `&exam=${params.exam}` : ''}`}
+                        className="flex items-center justify-between gap-3 px-4 py-3 transition hover:bg-muted/70"
+                      >
+                        <div className="min-w-0">
+                          <div className="truncate text-sm font-semibold text-foreground">
+                            {ev.title}
+                          </div>
+                          <div className="mt-0.5 text-xs text-muted-foreground">
+                            {ev.starts_at ? formatDateTime(ev.starts_at) : 'Jadwal belum diatur'}
+                          </div>
+                        </div>
+                        <AdminStatusBadge status={ev.status} />
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </AdminCard>
+            ) : null}
+
+            {canOrg ? (
+              <AdminCard className="p-5">
+                <AdminSectionHeading
+                  title="Batch instansi terbaru"
+                  description="Pilih batch untuk memantau progres peserta dan unduh XLSX."
+                  action={
+                    <Link
+                      className={adminSecondaryButtonClass}
+                      href={
+                        params.exam
+                          ? `/admin/organizations?exam=${params.exam}`
+                          : '/admin/organizations'
+                      }
+                    >
+                      Instansi
+                    </Link>
+                  }
+                />
+                {targets.batches.length === 0 ? (
+                  <p className="mt-4 text-sm text-muted-foreground">
+                    Belum ada batch instansi yang siap dipantau.
+                  </p>
+                ) : (
+                  <div className="mt-4 divide-y divide-border overflow-hidden rounded-lg border border-border">
+                    {targets.batches.map((b) => (
+                      <Link
+                        key={b.id}
+                        href={`/admin/monitoring?org=${b.organization_id}&batch=${b.id}${params.exam ? `&exam=${params.exam}` : ''}`}
+                        className="flex items-center justify-between gap-3 px-4 py-3 transition hover:bg-muted/70"
+                      >
+                        <div className="min-w-0">
+                          <div className="truncate text-sm font-semibold text-foreground">
+                            {b.organization_name} · {b.name}
+                          </div>
+                          <div className="mt-0.5 text-xs text-muted-foreground">
+                            <span className="font-mono">{b.code}</span> · {b.participant_count}{' '}
+                            peserta
+                          </div>
+                        </div>
+                        <AdminStatusBadge status={b.status} />
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </AdminCard>
+            ) : null}
+          </div>
+        ) : (
+          <AdminCard>
+            <AdminEmptyState
+              title="Pilih Event atau Instansi"
+              description="Buka workspace distribusi, lalu pilih Pantau Peserta. Ringkasan tersedia di tab Laporan."
+              action={
+                <div className="flex flex-wrap gap-3">
+                  {canEvent ? (
+                    <Link
+                      className={adminSecondaryButtonClass}
+                      href={params.exam ? `/admin/events?exam=${params.exam}` : '/admin/events'}
+                    >
+                      Event
+                    </Link>
+                  ) : null}
+                  {canOrg ? (
+                    <Link
+                      className={adminSecondaryButtonClass}
+                      href={
+                        params.exam
+                          ? `/admin/organizations?exam=${params.exam}`
+                          : '/admin/organizations'
+                      }
+                    >
+                      Instansi
+                    </Link>
+                  ) : null}
+                </div>
+              }
+            />
+          </AdminCard>
+        )}
       </AdminPage>
     )
   }
@@ -153,11 +260,20 @@ export default async function MonitoringPage({
     [
       context.event ? 'Peserta event' : context.assignment ? 'Peserta ditugaskan' : 'Peserta batch',
       data.summary.total,
+      '',
     ],
-    ['Belum Mulai', data.summary.notStarted],
-    ['Sedang Mengerjakan', data.summary.inProgress],
-    ['Selesai', data.summary.completed],
+    ['Belum Mulai', data.summary.notStarted, 'not_started'],
+    ['Sedang Mengerjakan', data.summary.inProgress, 'in_progress'],
+    ['Selesai', data.summary.completed, 'completed'],
   ] as const
+  const activeStatus = params.status || ''
+  function statusFilterHref(targetStatus: string) {
+    const next = new URLSearchParams(query)
+    next.delete('page')
+    if (targetStatus) next.set('status', targetStatus)
+    else next.delete('status')
+    return `/admin/monitoring?${next}`
+  }
   const queryParams = Object.fromEntries(query)
 
   return (
@@ -216,9 +332,23 @@ export default async function MonitoringPage({
       ) : (
         <>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            {metrics.map(([label, value]) => (
-              <AdminMetric key={label} label={label} value={value} />
-            ))}
+            {metrics.map(([label, value, targetStatus]) => {
+              const isSelected = activeStatus === targetStatus
+              return (
+                <Link key={label} href={statusFilterHref(targetStatus)} className="block">
+                  <AdminMetric
+                    label={label}
+                    value={value}
+                    className={cn(
+                      'transition',
+                      isSelected
+                        ? 'border-primary bg-info-muted/30'
+                        : 'hover:border-border/80 hover:bg-muted/40',
+                    )}
+                  />
+                </Link>
+              )
+            })}
           </div>
 
           <AdminTableToolbar

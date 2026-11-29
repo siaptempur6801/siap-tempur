@@ -20,6 +20,7 @@ import { AdminBreadcrumbs } from '@/components/admin/navigation/AdminBreadcrumbs
 import { adminStatusLabel } from '@/lib/admin-format'
 import {
   ADMIN_PAGE_SIZE,
+  adminPageHref,
   adminPageSummary,
   adminPageSummaryLabel,
   parseAdminPage,
@@ -196,10 +197,20 @@ export default async function AdminArticlesPage({
                   article.author_id === authorization.userId && article.status !== 'published'
                 const canEdit = canUpdate && (isAdmin || ownsEditableDraft),
                   canArchive = canEdit
+                const editArticleHref = `/admin/content/articles/${article.id}/edit?${new URLSearchParams({ returnTo: `/admin/content/articles?${new URLSearchParams(filters)}` })}`
                 return (
                   <tr key={article.id}>
                     <td className="max-w-md">
-                      <p className="font-medium">{article.title}</p>
+                      {canEdit ? (
+                        <Link
+                          href={editArticleHref}
+                          className="font-medium text-foreground transition-colors hover:text-primary hover:underline"
+                        >
+                          {article.title}
+                        </Link>
+                      ) : (
+                        <p className="font-medium">{article.title}</p>
+                      )}
                       <p className="mt-1 truncate text-xs text-muted-foreground">
                         /blog/{article.slug}
                       </p>
@@ -215,10 +226,7 @@ export default async function AdminArticlesPage({
                     <td>
                       <AdminRowActions>
                         {canEdit ? (
-                          <Link
-                            href={`/admin/content/articles/${article.id}/edit?${new URLSearchParams({ returnTo: `/admin/content/articles?${new URLSearchParams(filters)}` })}`}
-                            className={adminTableActionClass}
-                          >
+                          <Link href={editArticleHref} className={adminTableActionClass}>
                             Ubah
                           </Link>
                         ) : null}
@@ -247,7 +255,7 @@ export default async function AdminArticlesPage({
             action={
               <Link
                 className={adminSecondaryButtonClass}
-                href={`/admin/content/articles?page=${summary.totalPages}${status ? `&status=${status}` : ''}`}
+                href={adminPageHref('/admin/content/articles', filters, summary.totalPages)}
               >
                 Ke halaman {summary.totalPages}
               </Link>

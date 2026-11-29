@@ -38,14 +38,32 @@ export default async function ContentReadinessPage() {
         title="Kesiapan konten"
         description={`Snapshot audit production CPNS · ${audit.date}. Angka ini berasal dari manifest review, bukan katalog live pada environment saat ini.`}
         action={
-          actor.permissions.includes(PERMISSIONS.QUESTION_MANAGE) ? (
-            <Link
-              className={adminSecondaryButtonClass}
-              href="/admin/content/questions?program=CPNS&track=SKD"
-            >
-              Bank soal
-            </Link>
-          ) : undefined
+          <div className="flex flex-wrap items-center gap-2">
+            {actor.permissions.includes(PERMISSIONS.QUESTION_MANAGE) ? (
+              <Link
+                className={adminSecondaryButtonClass}
+                href="/admin/content/questions?program=CPNS&track=SKD"
+              >
+                Bank soal
+              </Link>
+            ) : null}
+            {actor.permissions.includes(PERMISSIONS.CONTENT_REVIEW) ? (
+              <Link
+                className={adminSecondaryButtonClass}
+                href="/admin/content/review?program=CPNS&track=SKD"
+              >
+                Review
+              </Link>
+            ) : null}
+            {actor.permissions.includes(PERMISSIONS.EXAM_MANAGE) ? (
+              <Link
+                className={adminSecondaryButtonClass}
+                href="/admin/assessments?program=CPNS&track=SKD"
+              >
+                Assessment
+              </Link>
+            ) : null}
+          </div>
         }
       />
       <AdminCard>
@@ -53,11 +71,16 @@ export default async function ContentReadinessPage() {
         <AdminDataTable className="w-full min-w-[650px] text-sm">
           <thead className={adminTableHeadClass}>
             <tr>
-              {['Assessment', 'Disetujui', 'Aset terblokir', 'Perlu review', 'Kesiapan'].map(
-                (c) => (
-                  <AdminTh key={c}>{c}</AdminTh>
-                ),
-              )}
+              {[
+                'Assessment',
+                'Disetujui',
+                'Aset terblokir',
+                'Perlu review',
+                'Kesiapan',
+                'Aksi',
+              ].map((c) => (
+                <AdminTh key={c}>{c}</AdminTh>
+              ))}
             </tr>
           </thead>
           <tbody className="divide-y">
@@ -69,11 +92,23 @@ export default async function ContentReadinessPage() {
                 </td>
                 <td className="px-4">{a.blockedAsset}</td>
                 <td className="px-4">{a.needsReview}</td>
-                <td className="px-5">
+                <td className="px-4">
                   <AdminStatusBadge
                     status={a.approved === a.total && a.frozen ? 'ready' : 'unavailable'}
                     label={a.approved === a.total && a.frozen ? 'READY' : 'HOLD'}
                   />
+                </td>
+                <td className="px-5">
+                  {actor.permissions.includes(PERMISSIONS.EXAM_MANAGE) ? (
+                    <Link
+                      className="text-xs font-medium text-info hover:underline"
+                      href={`/admin/assessments?${new URLSearchParams({ program: 'CPNS', track: 'SKD', search: a.name })}`}
+                    >
+                      Lihat Assessment
+                    </Link>
+                  ) : (
+                    '—'
+                  )}
                 </td>
               </tr>
             ))}
@@ -98,7 +133,7 @@ export default async function ContentReadinessPage() {
         <AdminDataTable className="w-full min-w-[650px] text-sm">
           <thead className={adminTableHeadClass}>
             <tr>
-              {['Materi', 'Disetujui', 'Status', 'Langkah berikutnya'].map((c) => (
+              {['Materi', 'Disetujui', 'Status', 'Langkah berikutnya', 'Aksi'].map((c) => (
                 <AdminTh key={c}>{c}</AdminTh>
               ))}
             </tr>
@@ -114,10 +149,29 @@ export default async function ContentReadinessPage() {
                     label={n.state === 'FROZEN_V1_READY' ? 'READY' : 'UNAVAILABLE'}
                   />
                 </td>
-                <td className="px-5 text-xs text-muted-foreground">
+                <td className="px-4 text-xs text-muted-foreground">
                   {n.state === 'FROZEN_V1_READY'
                     ? 'Konfigurasi assessment dan validasi uji peserta.'
                     : 'Lengkapi konten dan review sebelum digunakan.'}
+                </td>
+                <td className="px-5">
+                  {actor.permissions.includes(PERMISSIONS.CONTENT_REVIEW) ? (
+                    <Link
+                      className="text-xs font-medium text-info hover:underline"
+                      href="/admin/content/review?program=CPNS&track=SKD"
+                    >
+                      Buka Review
+                    </Link>
+                  ) : actor.permissions.includes(PERMISSIONS.QUESTION_MANAGE) ? (
+                    <Link
+                      className="text-xs font-medium text-info hover:underline"
+                      href="/admin/content/questions?program=CPNS&track=SKD"
+                    >
+                      Bank Soal
+                    </Link>
+                  ) : (
+                    '—'
+                  )}
                 </td>
               </tr>
             ))}

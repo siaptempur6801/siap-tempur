@@ -39,12 +39,14 @@ export default async function AdminResultPage({
         { label: 'Event', href: `/admin/events?event=${c.event.id}` },
         { label: c.event.title, href: back },
       ]
-    : [
-        { label: 'Instansi', href: '/admin/organizations' },
-        { label: c.organization!.name, href: `/admin/organizations?org=${c.organization!.id}` },
-        { label: c.batch!.name, href: back },
-        ...(c.assignment ? [{ label: c.assignment.exam_title || 'Penugasan', href: back }] : []),
-      ]
+    : c.organization && c.batch
+      ? [
+          { label: 'Instansi', href: '/admin/organizations' },
+          { label: c.organization.name, href: `/admin/organizations?org=${c.organization.id}` },
+          { label: c.batch.name, href: back },
+          ...(c.assignment ? [{ label: c.assignment.exam_title || 'Penugasan', href: back }] : []),
+        ]
+      : [{ label: 'Monitoring', href: back }]
   return (
     <AdminPage>
       <AdminBreadcrumbs
@@ -97,7 +99,14 @@ export default async function AdminResultPage({
                 <td className="px-4">{s.wrong_count}</td>
                 <td className="px-4">{s.unanswered_count}</td>
                 <td className="px-5">
-                  {s.passed === null ? '—' : s.passed ? 'Lulus' : 'Belum lulus'}
+                  {s.passed === null ? (
+                    '—'
+                  ) : (
+                    <AdminStatusBadge
+                      status={s.passed ? 'active' : 'failed'}
+                      label={s.passed ? 'Lulus' : 'Belum lulus'}
+                    />
+                  )}
                 </td>
               </tr>
             ))}

@@ -106,7 +106,12 @@ export default async function AdminProductsPanel(props: AdminProductsPanelProps)
               return (
                 <tr key={id} className="hover:bg-muted/60">
                   <td className="px-5 py-4 font-semibold">
-                    {s(product.name)}
+                    <Link
+                      href={editHref('products', id)}
+                      className="transition-colors hover:text-primary hover:underline"
+                    >
+                      {s(product.name)}
+                    </Link>
                     <p className="text-xs font-normal text-muted-foreground">{s(product.code)}</p>
                   </td>
                   <td className="px-4">
@@ -139,29 +144,31 @@ export default async function AdminProductsPanel(props: AdminProductsPanelProps)
                       >
                         Lihat
                       </Link>
-                      <details className="relative">
-                        <summary className={adminTableActionClass}>Lainnya</summary>
-                        <form
-                          className="absolute right-0 z-10 mt-1 min-w-40 rounded-lg border border-border bg-card p-2 shadow-lg"
-                          action={archiveProductAction}
-                        >
-                          <ContextFields program={program} track={track} />
-                          <input type="hidden" name="id" value={id} />
-                          <input type="hidden" name="return_to" value={returnTo} />
-                          <ConfirmSubmit
-                            message={`Produk “${s(product.name)}” akan diarsipkan.`}
-                            confirmLabel="Arsipkan produk"
-                            trigger={
-                              <button
-                                type="button"
-                                className={`${adminSecondaryButtonClass} w-full`}
-                              >
-                                Arsipkan
-                              </button>
-                            }
-                          />
-                        </form>
-                      </details>
+                      {productStatus !== 'ARCHIVED' ? (
+                        <details className="relative">
+                          <summary className={adminTableActionClass}>Lainnya</summary>
+                          <form
+                            className="absolute right-0 z-10 mt-1 min-w-40 rounded-lg border border-border bg-card p-2 shadow-lg"
+                            action={archiveProductAction}
+                          >
+                            <ContextFields program={program} track={track} />
+                            <input type="hidden" name="id" value={id} />
+                            <input type="hidden" name="return_to" value={returnTo} />
+                            <ConfirmSubmit
+                              message={`Produk “${s(product.name)}” akan diarsipkan.`}
+                              confirmLabel="Arsipkan produk"
+                              trigger={
+                                <button
+                                  type="button"
+                                  className={`${adminSecondaryButtonClass} w-full`}
+                                >
+                                  Arsipkan
+                                </button>
+                              }
+                            />
+                          </form>
+                        </details>
+                      ) : null}
                     </AdminRowActions>
                   </td>
                 </tr>

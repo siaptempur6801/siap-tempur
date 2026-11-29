@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { validateCsrf } from '@/lib/csrf'
+import { adminReturnUrl } from '@/lib/admin-return-url'
 import { auditAdminAction } from '@/lib/audit-log'
 import { logger } from '@/lib/logger'
 import { isServerActionRateLimited } from '@/lib/server-rate-limit'
@@ -17,10 +18,16 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 type AdminOrderSyncResult =
   'synced' | 'reversed' | 'unchanged' | 'owner_deleted' | 'not_syncable' | 'failed'
 
-function backToOrder(orderId: string, result: AdminOrderSyncResult, status?: string): never {
+function backToOrder(
+  orderId: string,
+  result: AdminOrderSyncResult,
+  status?: string,
+  returnTo?: string,
+): never {
   revalidatePath(`/admin/commerce/orders/${orderId}`)
   const params = new URLSearchParams({ sync: result })
   if (status) params.set('sync_status', status)
+  if (returnTo) params.set('returnTo', returnTo)
   redirect(`/admin/commerce/orders/${orderId}?${params}`)
 }
 
@@ -33,11 +40,17 @@ function backToOrder(orderId: string, result: AdminOrderSyncResult, status?: str
 export async function syncAdminOrderAction(form: FormData) {
   const orderId = String(form.get('order_id') ?? '').trim()
   if (!UUID.test(orderId)) redirect('/admin/commerce/orders')
+  const rawReturnTo = form.get('return_to')
+  const safeReturnTo =
+    typeof rawReturnTo === 'string' && rawReturnTo.trim()
+      ? adminReturnUrl(rawReturnTo, '') || undefined
+      : undefined
   await validateCsrf()
   const actor = await authorizationService.requireAuthenticated()
-  if (!actor.permissions.includes(PERMISSIONS.PAYMENT_MANAGE)) backToOrder(orderId, 'failed')
+  if (!actor.permissions.includes(PERMISSIONS.PAYMENT_MANAGE))
+    backToOrder(orderId, 'failed', undefined, safeReturnTo)
   if (await isServerActionRateLimited(actor.userId, 'admin_order_sync', 20, 60_000)) {
-    backToOrder(orderId, 'failed', 'rate_limited')
+    backToOrder(orderId, 'failed', 'rate_limited', safeReturnTo)
   }
 
   let result: AdminOrderSyncResult = 'failed'
@@ -76,5 +89,5 @@ export async function syncAdminOrderAction(form: FormData) {
     after: { result, providerStatus: providerStatus ?? null },
   }).catch(() => undefined)
 
-  backToOrder(orderId, result, providerStatus)
+  backToOrder(orderId, result, providerStatus, safeReturnTo)
 }

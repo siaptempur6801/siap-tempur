@@ -3,6 +3,7 @@ import {
   publishAdminExamAction,
   saveAdminExamSectionAction,
 } from '@/app/actions/admin-exams'
+import AdminDurationSecondsInput from '@/components/admin/AdminDurationSecondsInput'
 import AdminModal from '@/components/admin/AdminModal'
 import AdminPagination from '@/components/admin/AdminPagination'
 import AdminSubmitButton from '@/components/admin/AdminSubmitButton'
@@ -15,6 +16,7 @@ import {
   AdminPageHeader,
   AdminStatusBadge,
   AdminTh,
+  adminDangerButtonClass,
   adminInputClass,
   adminPrimaryButtonClass,
   adminSecondaryButtonClass,
@@ -138,12 +140,10 @@ export default async function AssessmentDetail({
         <AdminField
           label="Durasi bagian (detik)"
           hint="Opsional. Kosongkan agar mengikuti durasi assessment. Contoh: 1.800 detik = 30 menit."
+          as="div"
         >
-          <input
-            className={adminInputClass}
+          <AdminDurationSecondsInput
             name="duration_seconds"
-            type="number"
-            min="1"
             defaultValue={section?.duration_seconds ?? ''}
           />
         </AdminField>
@@ -232,7 +232,7 @@ export default async function AssessmentDetail({
         </summary>
         <form
           action={archiveAdminExamAction}
-          className="absolute right-0 z-10 mt-2 rounded-lg border bg-card p-3"
+          className="absolute right-0 z-10 mt-2 min-w-40 rounded-lg border bg-card p-3 shadow-md"
         >
           <input type="hidden" name="id" value={exam.id} />
           <input type="hidden" name="program_code" value={program} />
@@ -242,7 +242,7 @@ export default async function AssessmentDetail({
             message={`Arsipkan ${exam.title}?`}
             confirmLabel="Arsipkan Assessment"
             trigger={
-              <button type="button" className={adminSecondaryButtonClass}>
+              <button type="button" className={`${adminDangerButtonClass} w-full`}>
                 Arsipkan
               </button>
             }
@@ -542,9 +542,21 @@ export default async function AssessmentDetail({
             title="Hasil mengikuti distribusi"
             description="Peserta masuk melalui Event atau penugasan Instansi. Buka Distribusi untuk memilih jalur, lalu pantau peserta dari workspace tujuan."
             action={
-              <Link className={adminPrimaryButtonClass} href={detailHref('distribution')}>
-                Pilih distribusi
-              </Link>
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <Link className={adminPrimaryButtonClass} href={detailHref('distribution')}>
+                  Pilih distribusi
+                </Link>
+                {(permissions.has(PERMISSIONS.EVENT_MANAGE) ||
+                  permissions.has(PERMISSIONS.ORGANIZATION_MANAGE) ||
+                  permissions.has(PERMISSIONS.REPORT_READ)) && (
+                  <Link
+                    className={adminSecondaryButtonClass}
+                    href={`/admin/monitoring?exam=${exam.id}`}
+                  >
+                    Buka Monitoring
+                  </Link>
+                )}
+              </div>
             }
           />
         </AdminCard>

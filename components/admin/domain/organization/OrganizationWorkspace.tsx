@@ -25,6 +25,7 @@ import {
 } from '@/components/admin/AdminUi'
 import BatchExamPanel from '@/components/admin/BatchExamPanel'
 import ConfirmSubmit from '@/components/admin/ConfirmSubmit'
+import CopyTextButton from '@/components/admin/CopyTextButton'
 import { AdminDataTable } from '@/components/admin/data-display/AdminDataTable'
 import { BatchForm } from '@/components/admin/domain/organization/BatchForm'
 import { OrganizationForm } from '@/components/admin/domain/organization/OrganizationForm'
@@ -297,22 +298,30 @@ export default async function AdminOrganizationsPage({
         items={[
           {
             label: 'Instansi',
-            href: detail
-              ? orgHref({ org: undefined, batch: undefined, tab: undefined, new: undefined })
-              : undefined,
+            href:
+              detail || creatingOrg
+                ? orgHref({ org: undefined, batch: undefined, tab: undefined, new: undefined })
+                : undefined,
           },
+          ...(creatingOrg ? [{ label: 'Instansi baru' }] : []),
           ...(detail ? [{ label: detail.organization.name }] : []),
           ...(selectedBatch ? [{ label: selectedBatch.name }] : []),
         ]}
       />
       <AdminPageHeader
-        title={selectedBatch?.name || detail?.organization.name || 'Instansi'}
+        title={
+          selectedBatch?.name ||
+          detail?.organization.name ||
+          (creatingOrg ? 'Instansi baru' : 'Instansi')
+        }
         description={
           selectedBatch && detail
             ? `${organizationTypeLabel(detail.organization.type)} · ${selectedBatch.code}`
             : detail
               ? `${organizationTypeLabel(detail.organization.type)} · Kelola batch peserta dan assessment.`
-              : 'Kelola instansi mitra dan distribusikan assessment ke batch peserta.'
+              : creatingOrg
+                ? 'Isi identitas instansi dan kontak PIC-nya.'
+                : 'Kelola instansi mitra dan distribusikan assessment ke batch peserta.'
         }
         action={
           params.new === '1' ||
@@ -508,7 +517,12 @@ export default async function AdminOrganizationsPage({
                       )}
                     >
                       <td className="px-5 py-4">
-                        <div className="font-semibold text-foreground">{org.name}</div>
+                        <Link
+                          href={orgHref({ org: org.id, batch: undefined, new: undefined })}
+                          className="font-semibold text-foreground transition-colors hover:text-primary hover:underline"
+                        >
+                          {org.name}
+                        </Link>
                         <div className="mt-0.5 font-mono text-[11px] font-semibold text-muted-foreground">
                           {org.code}
                         </div>
@@ -570,16 +584,14 @@ export default async function AdminOrganizationsPage({
         <section className="flex flex-col gap-6">
           {(creatingOrg || (editingOrg && !selectedBatch && tab === 'settings')) && (
             <>
-              <div>
-                <AdminSectionHeading
-                  title={editingOrg ? `Ubah ${editingOrg.name}` : 'Instansi baru'}
-                  description={
-                    editingOrg
-                      ? 'Perubahan langsung berlaku untuk batch dan peserta di bawahnya.'
-                      : 'Isi identitas instansi dan kontak PIC-nya.'
-                  }
-                />
-              </div>
+              {editingOrg ? (
+                <div>
+                  <AdminSectionHeading
+                    title={`Ubah ${editingOrg.name}`}
+                    description="Perubahan langsung berlaku untuk batch dan peserta di bawahnya."
+                  />
+                </div>
+              ) : null}
               <OrganizationForm
                 editingOrg={editingOrg}
                 params={params}
@@ -680,33 +692,38 @@ export default async function AdminOrganizationsPage({
                         </tr>
                       </thead>
                       <tbody>
-                        {detail?.batches.map((batch) => (
-                          <tr key={batch.id}>
-                            <td className="font-medium">
-                              {batch.name}
-                              <p className="text-xs text-muted-foreground">{batch.code}</p>
-                            </td>
-                            <td>{batch.participant_count}</td>
-                            <td className="text-xs">
-                              {batchScheduleLabel(batch.starts_at, batch.ends_at)}
-                            </td>
-                            <td>
-                              <AdminStatusBadge status={batch.status} />
-                            </td>
-                            <td>
-                              <Link
-                                className={adminSecondaryButtonClass}
-                                href={orgHref({
-                                  org: editingOrg.id,
-                                  batch: batch.id,
-                                  tab: params.exam ? 'assignments' : 'participants',
-                                })}
-                              >
-                                Kelola batch
-                              </Link>
-                            </td>
-                          </tr>
-                        ))}
+                        {detail?.batches.map((batch) => {
+                          const manageBatchHref = orgHref({
+                            org: editingOrg.id,
+                            batch: batch.id,
+                            tab: params.exam ? 'assignments' : 'participants',
+                          })
+                          return (
+                            <tr key={batch.id}>
+                              <td className="font-medium">
+                                <Link
+                                  href={manageBatchHref}
+                                  className="transition-colors hover:text-primary hover:underline"
+                                >
+                                  {batch.name}
+                                </Link>
+                                <p className="text-xs text-muted-foreground">{batch.code}</p>
+                              </td>
+                              <td>{batch.participant_count}</td>
+                              <td className="text-xs">
+                                {batchScheduleLabel(batch.starts_at, batch.ends_at)}
+                              </td>
+                              <td>
+                                <AdminStatusBadge status={batch.status} />
+                              </td>
+                              <td>
+                                <Link className={adminSecondaryButtonClass} href={manageBatchHref}>
+                                  Kelola batch
+                                </Link>
+                              </td>
+                            </tr>
+                          )
+                        })}
                       </tbody>
                     </AdminDataTable>
                   )}
@@ -753,6 +770,11 @@ export default async function AdminOrganizationsPage({
                                     aria-label={`Tautan undangan ${batch.name}`}
                                   />
                                 </label>
+                                <CopyTextButton
+                                  value={inviteUrl}
+                                  label="Salin tautan"
+                                  successMessage="Tautan undangan disalin."
+                                />
                                 <form action={rotateBatchInviteAction}>
                                   <input type="hidden" name="batch_id" value={batch.id} />
                                   <input type="hidden" name="org" value={editingOrg.id} />
@@ -993,7 +1015,7 @@ export default async function AdminOrganizationsPage({
                                                       <button
                                                         type="button"
                                                         aria-label={`Keluarkan peserta ${participant.participant_code}`}
-                                                        className="text-[11px] font-semibold text-danger hover:text-danger"
+                                                        className={`${adminTableActionClass} border-danger-border/60 text-danger hover:bg-danger-muted`}
                                                         title="Keluarkan peserta"
                                                       >
                                                         Keluarkan
@@ -1009,11 +1031,6 @@ export default async function AdminOrganizationsPage({
                                     </AdminDataTable>
                                   )}
 
-                                  <ParticipantImportPanel
-                                    batchId={batch.id}
-                                    batchCode={batch.code}
-                                  />
-
                                   <AdminPagination
                                     pageKey="participant_page"
                                     pathname="/admin/organizations"
@@ -1026,6 +1043,11 @@ export default async function AdminOrganizationsPage({
                                       participants.total,
                                     )}
                                     noun="peserta"
+                                  />
+
+                                  <ParticipantImportPanel
+                                    batchId={batch.id}
+                                    batchCode={batch.code}
                                   />
                                 </>
                               )}

@@ -1,0 +1,88 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { describe, expect, it } from 'vitest'
+import AdminDurationSecondsInput from '@/components/admin/AdminDurationSecondsInput'
+import { AdminFeedbackBanner, AdminMetric } from '@/components/admin/AdminUi'
+import { resolveAdminPageContext } from '@/lib/admin-nav'
+
+function readRepoFile(relativePath: string) {
+  return fs.readFileSync(path.join(process.cwd(), relativePath), 'utf8')
+}
+
+describe('Admin UI flows audit', () => {
+  it('resolveAdminPageContext memetakan program/track secara valid', () => {
+    expect(resolveAdminPageContext('TKA', undefined)).toEqual({ program: 'TKA', track: 'SMP' })
+    expect(resolveAdminPageContext('CPNS', undefined)).toEqual({ program: 'CPNS', track: 'SKD' })
+    expect(resolveAdminPageContext('TKA', 'SKD')).toEqual({ program: 'TKA', track: 'SMP' })
+    expect(resolveAdminPageContext('TKA', 'SMA')).toEqual({ program: 'TKA', track: 'SMA' })
+    expect(resolveAdminPageContext(undefined, undefined, { program: 'TKA', track: 'SMP' })).toEqual(
+      {
+        program: 'TKA',
+        track: 'SMP',
+      },
+    )
+  })
+
+  it('AdminFeedbackBanner memakai warna semantic yang tepat dan AdminMetric mendukung className', () => {
+    const okHtml = renderToStaticMarkup(<AdminFeedbackBanner ok="Tersimpan" />)
+    expect(okHtml).toContain('text-success')
+    expect(okHtml).not.toContain('text-muted-foreground')
+    expect(okHtml).toContain('role="status"')
+
+    const errHtml = renderToStaticMarkup(<AdminFeedbackBanner error="Gagal" />)
+    expect(errHtml).toContain('text-danger')
+    expect(errHtml).toContain('role="alert"')
+
+    const metricHtml = renderToStaticMarkup(
+      <AdminMetric label="Total" value={42} className="border-primary bg-info-muted/30" />,
+    )
+    expect(metricHtml).toContain('border-primary')
+    expect(metricHtml).toContain('42')
+  })
+
+  it('AdminDurationSecondsInput menampilkan konversi menit/jam dan preset cepat', () => {
+    const html = renderToStaticMarkup(
+      <AdminDurationSecondsInput defaultValue={5400} placeholder="5400" />,
+    )
+    expect(html).toContain('= 1 jam 30 menit')
+    expect(html).toContain('15 mnt')
+    expect(html).toContain('60 mnt')
+    expect(html).toContain('110 mnt')
+  })
+
+  it('AccessWorkspace memakai LIST_PAGE_SIZE untuk pagination, bebas typo, dan punya breadcrumbs', () => {
+    const source = readRepoFile('components/admin/domain/users/AccessWorkspace.tsx')
+    expect(source).toContain('AdminBreadcrumbs')
+    expect(source).toContain('wallets.total,\n              LIST_PAGE_SIZE')
+    expect(source).toContain('entitlements.total,\n              LIST_PAGE_SIZE')
+    expect(source).not.toContain('mem bolehkannya')
+  })
+
+  it('app/admin/error.tsx mencocokkan route spesifik hasil sebelum /monitoring', () => {
+    const source = readRepoFile('app/admin/error.tsx')
+    const resultsIndex = source.indexOf("'/monitoring/results'")
+    const monitoringIndex = source.indexOf("'/monitoring'")
+    expect(resultsIndex).toBeGreaterThan(-1)
+    expect(monitoringIndex).toBeGreaterThan(resultsIndex)
+  })
+
+  it('ReviewQuestionWorkspace tidak menyembunyikan tombol klaim saat admin punya permission assign', () => {
+    const source = readRepoFile('components/admin/domain/content/ReviewQuestionWorkspace.tsx')
+    expect(source).toContain('canClaim')
+    expect(source).not.toContain('canClaim && !canAssignOthers')
+  })
+
+  it('MonitoringWorkspace menyediakan quick picker tanpa menghilangkan tautan Event/Instansi', () => {
+    const source = readRepoFile('components/admin/domain/monitoring/MonitoringWorkspace.tsx')
+    expect(source).toContain('listMonitoringTargets')
+    expect(source).toMatch(/>\s*Event\s*</)
+    expect(source).toMatch(/>\s*Instansi\s*</)
+  })
+
+  it('QuestionOptionsEditor menormalkan multi-kunci saat beralih ke single_choice', () => {
+    const source = readRepoFile('components/admin/QuestionOptionsEditor.tsx')
+    expect(source).toContain("questionType !== 'single_choice'")
+    expect(source).toContain('onChangeRef.current')
+  })
+})
