@@ -820,6 +820,55 @@ body {
   background: var(--st-blue-soft);
 }
 
+.st-product .st-grid-paper {
+  background-image:
+    linear-gradient(
+      to right,
+      color-mix(in srgb, var(--brand-ink) 5%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--brand-ink) 5%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 28px 28px;
+}
+
+.st-product .st-grid-dark {
+  background-image:
+    linear-gradient(to right, rgb(255 255 255 / 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.06) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.st-product .st-marker {
+  background-image: linear-gradient(
+    transparent 58%,
+    var(--brand-amber-200) 58%,
+    var(--brand-amber-200) 94%,
+    transparent 94%
+  );
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  padding-inline: 0.14em;
+}
+
+.st-product:not([data-experience-mode='learning']):not([data-experience-mode='exam'])
+  .st-card-hover {
+  transition:
+    transform 200ms ease,
+    box-shadow 200ms ease,
+    border-color 200ms ease;
+}
+
+.st-product:not([data-experience-mode='learning']):not([data-experience-mode='exam'])
+  .st-card-hover:hover {
+  transform: translateY(-3px);
+  border-color: var(--st-ink);
+  box-shadow: 6px 6px 0 var(--st-ink);
+}
+
 .st-product .st-success {
   border: var(--st-border);
   border-radius: var(--st-radius-md);

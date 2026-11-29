@@ -36,8 +36,9 @@ const programItems = [
  * hubungannya terbaca tanpa perlu dijelaskan.
  */
 function programSwitchTone(href: string): string | null {
-  if (href === '/cpns') return 'bg-blue-100 text-blue-800 hover:bg-blue-200'
-  if (href === '/tka') return 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
+  if (href === '/cpns') return 'border border-blue-300 bg-blue-100 text-blue-800 hover:bg-blue-200'
+  if (href === '/tka')
+    return 'border border-emerald-300 bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
   return null
 }
 
@@ -62,12 +63,12 @@ function NavLink({
       href={href}
       aria-current={active ? ariaCurrent : undefined}
       className={cn(
-        'st-focus rounded-xl py-2 font-black',
+        'st-focus rounded-xl border py-2 font-black transition-colors',
         compact ? 'px-2.5 text-[13px]' : 'px-3 text-sm',
         // Tautan lintas program memakai warnanya sendiri; penanda section
         // aktif tidak berlaku untuknya karena ia bukan bagian halaman ini.
-        switchTone ?? 'text-gray-700 hover:bg-blue-50 hover:text-blue-700',
-        !switchTone && active && 'bg-blue-50 text-blue-700',
+        switchTone ?? 'border-transparent text-gray-700 hover:bg-blue-50 hover:text-blue-700',
+        !switchTone && active && 'border-(--st-ink)/25 bg-(--brand-blue-50) text-blue-700',
       )}
     >
       {label}
@@ -134,8 +135,8 @@ export default function SeoNavbarClient({
   const { activeId } = useActiveSection(sectionItems)
 
   return (
-    <header className="st-product fixed left-0 right-0 top-0 z-50 !bg-transparent px-4 py-3 md:px-8 md:py-4">
-      <div className="relative mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-3 rounded-2xl border-2 border-[var(--st-ink)] bg-white/90 px-4 st-shadow-sm backdrop-blur-md supports-[backdrop-filter]:bg-white/80 md:px-5">
+    <header className="st-product fixed left-0 right-0 top-0 z-50 bg-transparent! px-4 py-3 md:px-8 md:py-4">
+      <div className="relative mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-3 rounded-2xl border-2 border-(--st-ink) bg-white/95 px-4 st-shadow-sm backdrop-blur-md supports-backdrop-filter:bg-white/85 md:px-5">
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <Link
             href="/"
@@ -150,7 +151,7 @@ export default function SeoNavbarClient({
           {programLabel ? (
             <span
               className={cn(
-                'inline-flex shrink-0 rounded-full border-2 border-[var(--st-ink)] px-2 py-1 text-[10px] font-black uppercase tracking-[0.1em]',
+                'inline-flex shrink-0 rounded-full border-2 border-(--st-ink) px-2 py-1 text-[10px] font-black uppercase tracking-widest',
                 programLabel === 'TKA'
                   ? 'bg-emerald-100 text-emerald-800'
                   : 'bg-blue-100 text-blue-800',
@@ -191,7 +192,7 @@ export default function SeoNavbarClient({
               'hidden min-h-11 items-center sm:inline-flex',
               authAsPrimary
                 ? 'st-button justify-center bg-blue-600 px-4 py-2 text-sm font-black text-white'
-                : 'st-focus rounded-xl px-3 text-sm font-black text-gray-700 hover:bg-gray-100',
+                : 'st-focus rounded-xl border border-transparent px-3 text-sm font-black text-gray-700 transition-colors hover:border-(--st-ink)/20 hover:bg-(--st-yellow-soft)',
             )}
           >
             {authLabel}
@@ -208,12 +209,12 @@ export default function SeoNavbarClient({
 
           <details className="group relative lg:hidden">
             <summary
-              className="st-focus flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-xl border-2 border-[var(--st-ink)] bg-white marker:hidden"
+              className="st-focus flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-xl border-2 border-(--st-ink) bg-white marker:hidden"
               aria-label="Buka navigasi"
             >
               <Menu size={20} />
             </summary>
-            <div className="absolute right-0 top-full mt-3 max-h-[calc(100dvh-6rem)] w-[min(21rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border-2 border-[var(--st-ink)] bg-white p-3 st-shadow-md">
+            <div className="absolute right-0 top-full mt-3 max-h-[calc(100dvh-6rem)] w-[min(21rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border-2 border-(--st-ink) bg-white p-3 st-shadow-md">
               <nav className="grid gap-1 text-sm font-black" aria-label="Navigasi mobile">
                 {items.map((item) => {
                   const targetId = sectionIdFromHref(item.href)

@@ -129,7 +129,7 @@ export default function CpnsLandingInteractions({
   return (
     <>
       <header className="sticky top-0 z-50 px-4 py-2.5 md:px-8 md:py-3.5">
-        <div className="px-container-marketing relative flex min-h-14 items-center justify-between gap-3 rounded-2xl border-2 border-[var(--st-ink)] bg-white/90 px-4 st-shadow-sm backdrop-blur-md supports-[backdrop-filter]:bg-white/80 md:min-h-16 md:px-5">
+        <div className="px-container-marketing relative flex min-h-14 items-center justify-between gap-3 rounded-2xl border-2 border-(--st-ink) bg-white/95 px-4 st-shadow-sm backdrop-blur-md supports-backdrop-filter:bg-white/85 md:min-h-16 md:px-5">
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <Link
               href="/"
@@ -141,7 +141,7 @@ export default function CpnsLandingInteractions({
               </span>
               .
             </Link>
-            <span className="inline-flex shrink-0 rounded-full border-2 border-[var(--st-ink)] bg-blue-100 px-2 py-1 text-[10px] font-black uppercase tracking-[0.1em] text-blue-800 sm:px-2.5 sm:text-[11px]">
+            <span className="inline-flex shrink-0 rounded-full border-2 border-(--st-ink) bg-blue-100 px-2 py-1 text-[10px] font-black uppercase tracking-widest text-blue-800 sm:px-2.5 sm:text-[11px]">
               CPNS
             </span>
           </div>
@@ -155,7 +155,7 @@ export default function CpnsLandingInteractions({
                 key={item.id}
                 href={`#${item.id}`}
                 onClick={() => trackNav(item.id)}
-                className={`st-focus rounded-xl px-2.5 py-2 transition-colors ${activeNavId === item.id ? 'bg-blue-100 text-blue-800' : 'text-gray-700 hover:bg-blue-50 hover:text-blue-700'}`}
+                className={`st-focus rounded-xl border px-2.5 py-2 transition-colors ${activeNavId === item.id ? 'border-(--st-ink)/25 bg-(--brand-blue-50) text-blue-800' : 'border-transparent text-gray-700 hover:bg-blue-50 hover:text-blue-700'}`}
                 aria-current={activeNavId === item.id ? 'location' : undefined}
               >
                 {item.label}
@@ -172,7 +172,7 @@ export default function CpnsLandingInteractions({
                             berpindah program. Warna hijaunya mengikuti badge TKA di header. */}
             <Link
               href="/tka?landing=1"
-              className="st-focus rounded-xl bg-emerald-100 px-2.5 py-2 text-emerald-800 transition-colors hover:bg-emerald-200"
+              className="st-focus rounded-xl border border-emerald-300 bg-emerald-100 px-2.5 py-2 text-emerald-800 transition-colors hover:bg-emerald-200"
             >
               TKA
             </Link>
@@ -182,7 +182,7 @@ export default function CpnsLandingInteractions({
             {!isLoggedIn && (
               <Link
                 href="/login?returnTo=/cpns"
-                className="st-focus hidden min-h-11 items-center rounded-xl px-3 text-sm font-black text-gray-700 hover:bg-gray-100 sm:inline-flex"
+                className="st-focus hidden min-h-11 items-center rounded-xl border border-transparent px-3 text-sm font-black text-gray-700 transition-colors hover:border-(--st-ink)/20 hover:bg-(--st-yellow-soft) sm:inline-flex"
               >
                 Masuk
               </Link>
@@ -202,7 +202,7 @@ export default function CpnsLandingInteractions({
             <button
               type="button"
               onClick={() => setMenuOpen((current) => !current)}
-              className="st-focus flex h-11 w-11 items-center justify-center rounded-xl border-2 border-[var(--st-ink)] bg-white xl:hidden"
+              className="st-focus flex h-11 w-11 items-center justify-center rounded-xl border-2 border-(--st-ink) bg-white xl:hidden"
               aria-expanded={menuOpen}
               aria-label={menuOpen ? 'Tutup menu CPNS' : 'Buka menu CPNS'}
             >
@@ -213,7 +213,7 @@ export default function CpnsLandingInteractions({
           {menuOpen && (
             <div
               data-testid="cpns-mobile-menu"
-              className="absolute left-0 right-0 top-[4.15rem] max-h-[72vh] overflow-y-auto rounded-2xl border-2 border-[var(--st-ink)] bg-white p-2 st-shadow-md md:left-auto md:right-0 md:top-[4.75rem] md:w-72"
+              className="absolute left-0 right-0 top-[4.15rem] max-h-[72vh] overflow-y-auto rounded-2xl border-2 border-(--st-ink) bg-white p-2 st-shadow-md md:left-auto md:right-0 md:top-19 md:w-72"
             >
               {sections.map((section) => (
                 <InPageLink
@@ -263,16 +263,20 @@ export default function CpnsLandingInteractions({
           data-testid="cpns-mobile-sticky-cta"
           className="fixed inset-x-3 bottom-3 z-40 md:hidden"
         >
-          <div className="flex items-center gap-3 rounded-2xl border-2 border-[var(--st-ink)] bg-white/95 p-2 st-shadow-md backdrop-blur">
+          <div className="flex items-center gap-3 rounded-2xl border-2 border-(--st-ink) bg-white/95 p-2 st-shadow-md backdrop-blur">
             <div className="min-w-0 flex-1 pl-2">
-              <p className="truncate text-xs font-black uppercase tracking-[0.08em] text-blue-700">
+              <p className="inline-flex items-center gap-1.5 truncate text-xs font-black uppercase tracking-[0.08em] text-blue-700">
+                <span
+                  className="h-2 w-2 shrink-0 rounded-full bg-(--brand-amber)"
+                  aria-hidden="true"
+                />
                 Siap
                 <span className="underline decoration-wavy decoration-2 underline-offset-2">
                   Tempur
                 </span>{' '}
                 CPNS
               </p>
-              <p className="truncate text-sm font-bold text-gray-700">TWK · TIU · TKP</p>
+              <p className="truncate font-mono text-xs font-bold text-gray-700">TWK · TIU · TKP</p>
             </div>
             <TrackedLink
               href={primaryAccountHref}

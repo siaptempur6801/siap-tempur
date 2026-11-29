@@ -6,7 +6,10 @@ import { hasCurrentConsent, isConsentGatedPath } from '@/lib/consent'
 
 // Route yang hanya bisa diakses kalau BELUM login
 const AUTH_ROUTES = ['/login', '/register', '/forgot-password']
-// Route yang WAJIB login
+// Route yang WAJIB login.
+// Catatan: `/admin` sengaja tidak masuk ke sini agar `proxy.ts` lebih dulu menormalisasi
+// parameter kanonik via `adminHref()`, sementara gerbang auth+otorisasi `/admin` ditangani
+// `app/admin/layout.tsx` (redirect ke `/login?returnTo=<pathname>` tanpa query).
 const PROTECTED_ROUTES = ['/onboarding', '/cpns/dashboard', '/cpns/admin', '/persetujuan']
 
 function copyCustomHeaders(response: NextResponse, customHeaders?: Headers) {

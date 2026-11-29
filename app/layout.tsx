@@ -25,7 +25,7 @@ const geistMono = Geist_Mono({
 // Poppins = tipografi brand (brand sheet: Poppins Bold/Regular) untuk display + body.
 const poppins = Poppins({
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800'],
+  weight: ['400', '500', '600', '700', '800', '900'],
   variable: '--font-poppins',
   display: 'swap',
 })

@@ -25,7 +25,6 @@ export const metadata: Metadata = {
 }
 
 export const dynamic = 'force-dynamic'
-export const revalidate = 0
 
 /**
  * Landing page utama.
@@ -62,7 +61,7 @@ export default async function Index() {
   }
 
   return (
-    <main className="st-product min-h-screen overflow-x-clip bg-[var(--st-paper)] font-body text-[var(--st-ink)]">
+    <main className="st-product min-h-screen overflow-x-clip bg-(--st-paper) font-body text-(--st-ink)">
       <ReadingProgress />
       <LandingHeader user={loggedIn} {...cta} />
       <LandingHero {...cta} />

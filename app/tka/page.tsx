@@ -30,7 +30,6 @@ export const metadata: Metadata = {
 }
 
 export const dynamic = 'force-dynamic'
-export const revalidate = 0
 
 export default async function TkaHomePage({
   searchParams,
@@ -137,7 +136,7 @@ function PublicTkaLanding({ loggedIn = false }: { loggedIn?: boolean }) {
     <main
       data-experience-mode="marketing"
       data-program="tka"
-      className="st-product min-h-screen overflow-x-clip bg-[var(--st-paper)] font-body text-[var(--st-ink)]"
+      className="st-product min-h-screen overflow-x-clip bg-(--st-paper) font-body text-(--st-ink)"
     >
       <ReadingProgress />
       <SeoNavbarClient

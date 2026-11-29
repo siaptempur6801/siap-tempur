@@ -43,8 +43,8 @@ export default function LandingNav({
               'st-focus transition-colors',
               variant === 'desktop' ? 'rounded-xl px-3 py-2' : 'rounded-xl px-3 py-3',
               active
-                ? 'bg-[var(--brand-blue-50)] font-black text-blue-700'
-                : 'text-gray-700 hover:bg-[var(--brand-blue-50)] hover:text-blue-700',
+                ? 'border border-(--st-ink)/25 bg-(--brand-blue-50) font-black text-blue-700'
+                : 'border border-transparent text-gray-700 hover:bg-(--brand-blue-50) hover:text-blue-700',
             )}
           >
             {item.label}

@@ -42,12 +42,14 @@ export const productCards = [
     testId: 'cpns',
     badge: 'Untuk yang mengejar CPNS',
     title: 'SiapTempur CPNS',
+    arenaNote: 'Fokus pemetaan TWK, TIU, dan TKP',
+    headerTone: 'bg-blue-600 text-white',
     description:
       'Persiapan SKD untuk TWK, TIU, dan TKP — dari latihan pertama sampai evaluasi hasil, tanpa bingung harus mulai dari mana.',
     href: '/cpns',
     cta: 'Lihat program CPNS',
     icon: Target,
-    surface: 'bg-[var(--st-blue-soft)]',
+    surface: 'bg-(--st-blue-soft)',
     stickerTone: 'blue' as const,
     topics: ['TWK', 'TIU', 'TKP'],
     features: ['Drill per materi', 'Mini & Full Tryout', 'Rapor & remedial'],
@@ -57,12 +59,14 @@ export const productCards = [
     testId: 'tka',
     badge: 'Untuk siswa sekolah',
     title: 'SiapTempur TKA',
+    arenaNote: 'Tersedia lengkap untuk SD, SMP, dan SMA',
+    headerTone: 'bg-emerald-700 text-white',
     description:
       'Persiapan TKA per jenjang dengan latihan, tryout, pembahasan, analisis hasil, dan fokus belajar berikutnya.',
     href: '/tka?landing=1',
     cta: 'Lihat program TKA',
     icon: GraduationCap,
-    surface: 'bg-[var(--st-green-soft)]',
+    surface: 'bg-(--st-green-soft)',
     stickerTone: 'green' as const,
     topics: ['TKA SD', 'TKA SMP', 'TKA SMA'],
     features: ['Drill per kompetensi', 'Mini & Full Tryout', 'Pembahasan & remedial'],
@@ -72,28 +76,32 @@ export const productCards = [
 /** Empat hal yang langsung terasa begitu kamu mulai. */
 export const benefitCards = [
   {
+    number: '01',
     icon: Sparkles,
     title: 'Mulai tanpa bingung',
     text: 'Tes diagnostik memetakan kemampuan awalmu, lalu menunjuk langkah pertama.',
-    surface: 'bg-[var(--st-blue-soft)]',
+    surface: 'bg-(--st-blue-soft)',
   },
   {
+    number: '02',
     icon: Timer,
     title: 'Bisa dicicil 10 menit',
     text: 'Drill dan mini tryout cukup singkat untuk disisipkan di sela waktu luang.',
-    surface: 'bg-[var(--st-yellow-soft)]',
+    surface: 'bg-(--st-yellow-soft)',
   },
   {
+    number: '03',
     icon: BarChart3,
     title: 'Hasil yang bisa dibaca',
     text: 'Lihat bagian kuat dan lemah per materi, bukan cuma satu angka skor.',
-    surface: 'bg-[var(--st-green-soft)]',
+    surface: 'bg-(--st-green-soft)',
   },
   {
+    number: '04',
     icon: RotateCcw,
     title: 'Salah jadi bahan latihan',
     text: 'Soal yang belum tepat bisa diulang lewat fokus belajar dan remedial.',
-    surface: 'bg-[var(--brand-peach-100)]',
+    surface: 'bg-(--brand-peach-100)',
   },
 ] as const
 
@@ -104,6 +112,8 @@ export const audienceCards = [
     icon: Target,
     sticker: 'Mulai dari nol',
     tone: 'blue' as const,
+    topBar: 'bg-blue-600',
+    nextAction: 'Tes diagnostik awal',
   },
   {
     title: 'Sering tryout, skor terasa stagnan',
@@ -111,6 +121,8 @@ export const audienceCards = [
     icon: BarChart3,
     sticker: 'Butuh arah',
     tone: 'amber' as const,
+    topBar: 'bg-(--brand-amber)',
+    nextAction: 'Rapor & pola soal salah',
   },
   {
     title: 'Sudah tahu kelemahan, bingung latihan apa',
@@ -118,33 +130,39 @@ export const audienceCards = [
     icon: BrainCircuit,
     sticker: 'Siap drill',
     tone: 'green' as const,
+    topBar: 'bg-emerald-600',
+    nextAction: 'Drill fokus per materi',
   },
 ] as const
 
 export const learningSteps = [
   {
     number: '01',
+    phase: 'Ukur',
     title: 'Kerjakan latihan atau tryout',
     text: 'Mulai dari drill, mini tryout, atau full tryout sesuai tujuanmu.',
     icon: ClipboardCheck,
-    surface: 'bg-[var(--st-blue-soft)]',
+    surface: 'bg-(--st-blue-soft)',
   },
   {
     number: '02',
+    phase: 'Bedah',
     title: 'Buka hasil dan pembahasan',
     text: 'Jangan berhenti di angka. Lihat bagian yang sudah kuat dan yang masih perlu perhatian.',
     icon: BarChart3,
-    surface: 'bg-[var(--st-yellow-soft)]',
+    surface: 'bg-(--st-yellow-soft)',
   },
   {
     number: '03',
+    phase: 'Bidik',
     title: 'Temukan fokus berikutnya',
     text: 'Gunakan hasil untuk menentukan materi, kompetensi, atau soal yang sebaiknya kamu ulang.',
     icon: BrainCircuit,
-    surface: 'bg-[var(--st-green-soft)]',
+    surface: 'bg-(--st-green-soft)',
   },
   {
     number: '04',
+    phase: 'Kuatkan',
     title: 'Drill, remedial, lalu ukur lagi',
     text: 'Perbaiki bagian yang lemah dan kembali mengukur perkembanganmu dengan sesi berikutnya.',
     icon: RotateCcw,
@@ -154,53 +172,80 @@ export const learningSteps = [
 
 export const featureCards = [
   {
+    step: '01',
+    role: 'Langkah awal',
     icon: Layers3,
     title: 'Drill terarah',
     description:
       'Latih bagian yang lebih spesifik ketika kamu sudah tahu area yang perlu diperbaiki.',
-    surface: 'bg-[var(--st-blue-soft)]',
+    surface: 'bg-(--st-blue-soft)',
   },
   {
+    step: '02',
+    role: 'Cek singkat',
     icon: Zap,
     title: 'Mini Tryout',
     description:
       'Ukur bagian tertentu dengan sesi yang lebih ringkas sebelum masuk ke simulasi penuh.',
-    surface: 'bg-[var(--st-yellow-soft)]',
+    surface: 'bg-(--st-yellow-soft)',
   },
   {
+    step: '03',
+    role: 'Simulasi utuh',
     icon: ClipboardCheck,
     title: 'Full Tryout',
     description: 'Simulasikan ujian lebih lengkap untuk melihat kesiapanmu secara menyeluruh.',
-    surface: 'bg-[var(--st-green-soft)]',
+    surface: 'bg-(--st-green-soft)',
   },
   {
+    step: '04',
+    role: 'Pahami salah',
     icon: BookOpenCheck,
     title: 'Pembahasan soal',
     description:
       'Pelajari kembali jawaban agar kesalahan tidak hanya tercatat, tetapi benar-benar dipahami.',
-    surface: 'bg-[var(--brand-peach-100)]',
+    surface: 'bg-(--brand-peach-100)',
   },
   {
+    step: '05',
+    role: 'Baca peta',
     icon: BarChart3,
     title: 'Rapor & analisis',
     description:
       'Baca hasil dengan lebih jelas untuk mengenali bagian kuat, lemah, dan fokus belajar berikutnya.',
-    surface: 'bg-[var(--st-blue-soft)]',
+    surface: 'bg-(--st-blue-soft)',
   },
   {
+    step: '06',
+    role: 'Tutup celah',
     icon: RotateCcw,
     title: 'Soal salah & remedial',
     description:
       'Kembali ke bagian yang belum tuntas agar proses belajar terus bergerak, bukan berhenti di skor.',
-    surface: 'bg-[var(--st-yellow-soft)]',
+    surface: 'bg-(--st-yellow-soft)',
   },
 ] as const
 
 /** Langkah super singkat untuk mulai — menurunkan keraguan sebelum mendaftar. */
 export const quickStartSteps = [
-  { number: '1', title: 'Bikin akun', text: 'Cukup email dan kata sandi. Gratis.' },
-  { number: '2', title: 'Pilih jalur', text: 'CPNS, atau TKA sesuai jenjangmu.' },
-  { number: '3', title: 'Kerjakan satu sesi', text: 'Mini tryout atau tes diagnostik dulu.' },
+  {
+    number: '1',
+    duration: '±30 detik',
+    title: 'Bikin akun',
+    text: 'Cukup email dan kata sandi. Gratis.',
+  },
+  {
+    number: '2',
+    duration: '±10 detik',
+    title: 'Pilih jalur',
+    text: 'CPNS, atau TKA sesuai jenjangmu.',
+  },
+  {
+    number: '3',
+    duration: '±10 menit',
+    title: 'Kerjakan satu sesi',
+    text: 'Mini tryout atau tes diagnostik dulu.',
+  },
 ] as const
 
 export const accountPoints = [
