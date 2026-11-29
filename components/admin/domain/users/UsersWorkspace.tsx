@@ -113,10 +113,10 @@ export default async function AdminUsersPage({
             empty={
               !result.users.length
                 ? {
-                  title: 'Tidak ada pengguna',
-                  description:
-                    'Tidak ada pengguna yang cocok dengan pencarian. Ubah kata kunci untuk melanjutkan.',
-                }
+                    title: 'Tidak ada pengguna',
+                    description:
+                      'Tidak ada pengguna yang cocok dengan pencarian. Ubah kata kunci untuk melanjutkan.',
+                  }
                 : undefined
             }
           >
