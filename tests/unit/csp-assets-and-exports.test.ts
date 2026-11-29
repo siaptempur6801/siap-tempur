@@ -47,20 +47,14 @@ describe('CSP proxy', () => {
     expect(proxy).toMatch(/img-src[^;]*https:\/\/api\.midtrans\.com/)
   })
 
-  it('matcher melewati berkas metadata statis serta prefetch tetapi tetap mencakup halaman dan API', () => {
+  it('matcher melewati berkas metadata statis tetapi tetap mencakup halaman, API, dan prefetch', () => {
     const entry = config.matcher[0]
-    const source = typeof entry === 'string' ? entry : entry.source
-    const matcher = new RegExp(`^${source}$`)
+    expect(typeof entry).toBe('string')
+    const matcher = new RegExp(`^${entry}$`)
     for (const path of ['/robots.txt', '/sitemap.xml', '/manifest.webmanifest', '/fonts/a.woff2'])
       expect(matcher.test(path), path).toBe(false)
-    for (const path of ['/', '/login', '/admin/users', '/api/health', '/blog/strategi-twk'])
+    for (const path of ['/', '/login', '/tka', '/admin/users', '/api/health', '/blog/strategi-twk'])
       expect(matcher.test(path), path).toBe(true)
-    if (typeof entry !== 'string') {
-      expect(entry.missing).toEqual([
-        { type: 'header', key: 'next-router-prefetch' },
-        { type: 'header', key: 'purpose', value: 'prefetch' },
-      ])
-    }
   })
 })
 

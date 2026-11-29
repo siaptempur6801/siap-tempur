@@ -148,4 +148,22 @@ describe('TKA navigation selection', () => {
 
     expect(markup).not.toContain('href="/tka/smp/pass"')
   })
+
+  it('does not wrap public TKA landing (/tka) in learning chrome or sidebar', () => {
+    navigation.pathname = '/tka'
+    const markup = renderToStaticMarkup(
+      <TkaDashboardShell
+        level="SMP"
+        user={{ id: 'user-1', email: 'user@example.com' }}
+        profile={null}
+        signoutAction={async () => ({ success: true })}
+      >
+        <main data-testid="public-tka-landing">Public TKA</main>
+      </TkaDashboardShell>,
+    )
+
+    expect(markup).toContain('data-testid="public-tka-landing"')
+    expect(markup).not.toContain('data-experience-mode="learning"')
+    expect(markup).not.toContain('<aside')
+  })
 })

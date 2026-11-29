@@ -3,17 +3,10 @@ import { signout } from '@/app/auth/actions'
 import TkaDashboardShell from '@/components/tka/TkaDashboardShell'
 import { createClient, getAuthUser } from '@/lib/utils/supabase/server'
 import { walletService } from '@/src/services/wallet.service'
-import { isTkaLevelAvailable, parseTkaLevel, type TkaLevel } from '@/src/tka/context'
+import { isTkaLevelAvailable, parseTkaLevel } from '@/src/tka/context'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
-
-const DEFAULT_TKA_LEVEL: TkaLevel = 'SMP'
-
-function levelFromPath(pathname: string | null): TkaLevel {
-  const match = pathname?.match(/^\/tka\/(sd|smp|sma)(?:\/|$)/i)
-  return parseTkaLevel(match?.[1]) ?? DEFAULT_TKA_LEVEL
-}
 
 export default async function TkaRootLayout({ children }: { children: React.ReactNode }) {
   const [supabase, requestHeaders] = await Promise.all([createClient(), headers()])
@@ -22,16 +15,20 @@ export default async function TkaRootLayout({ children }: { children: React.Reac
   const pathname = requestHeaders.get('x-pathname')
 
   // Permukaan marketing TKA selalu tampil tanpa chrome aplikasi — juga untuk pengguna login:
-  // 1. halaman pengenalan `/tka`, dan
+  // 1. halaman pengenalan `/tka` (atau bila `x-pathname` kosong/tidak cocok `/tka/<jenjang>`), dan
   // 2. halaman jenjang yang belum tersedia (`/tka/sd`, `/tka/sma` → "coming soon").
   // Sub-halaman jenjang (mis. `/tka/sd/focus`) tetap memakai shell karena itu permukaan aplikasi.
   const isMarketingLanding = pathname === '/tka' || pathname === '/tka/'
+  const levelMatch = pathname?.match(/^\/tka\/(sd|smp|sma)(?:\/|$)/i)?.[1]
+  const matchedLevel = parseTkaLevel(levelMatch)
   const levelLanding = parseTkaLevel(pathname?.match(/^\/tka\/([^/]+)\/?$/i)?.[1])
   const isComingSoonLanding = Boolean(levelLanding && !isTkaLevelAvailable(levelLanding))
-  // Pengunjung anonim juga bebas chrome di seluruh permukaan publik.
-  if (!user || isMarketingLanding || isComingSoonLanding) return <>{children}</>
+  // Pengunjung anonim dan rute non-jenjang juga bebas chrome agar landing `/tka` tidak pernah terbungkus sidebar.
+  if (!user || isMarketingLanding || isComingSoonLanding || !matchedLevel) {
+    return <>{children}</>
+  }
 
-  const activeLevel = levelFromPath(pathname)
+  const activeLevel = matchedLevel
 
   const [{ data: profile }, { data: program, error: programError }] = await Promise.all([
     supabase

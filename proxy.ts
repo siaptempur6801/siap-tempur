@@ -107,17 +107,12 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Berkas statis/metadata (robots.txt, sitemap.xml, manifest, font) dan request prefetch
-  // `<Link>` tidak butuh generator nonce CSP, refresh sesi, maupun cookie CSRF.
-  // Melewati berkas statis juga menghindari `Set-Cookie` yang memblokir cache CDN (audit N-10).
+  // Berkas statis/metadata (robots.txt, sitemap.xml, manifest, font) tidak butuh CSP,
+  // refresh sesi, maupun cookie CSRF (audit N-10).
+  // JANGAN mengecualikan request prefetch via `missing`: `app/tka/layout.tsx`,
+  // `app/admin/layout.tsx`, `app/cpns/dashboard/layout.tsx`, dan `MidtransSnapScript`
+  // membutuhkan header `x-pathname` dan `x-nonce` saat prefetch `<Link>` berjalan.
   matcher: [
-    {
-      source:
-        '/((?!_next/static|_next/image|_next/hmr|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml|webmanifest|woff2?|ttf|csv)$).*)',
-      missing: [
-        { type: 'header', key: 'next-router-prefetch' },
-        { type: 'header', key: 'purpose', value: 'prefetch' },
-      ],
-    },
+    '/((?!_next/static|_next/image|_next/hmr|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml|webmanifest|woff2?|ttf|csv)$).*)',
   ],
 }

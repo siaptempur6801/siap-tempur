@@ -131,6 +131,10 @@ export default function TkaDashboardShell({
     </div>
   ))
 
+  if (pathname === '/tka' || pathname === '/tka/') {
+    return <>{children}</>
+  }
+
   if (isFocusedSession) {
     return (
       <div
