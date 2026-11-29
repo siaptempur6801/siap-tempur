@@ -9,6 +9,7 @@ import { PERMISSIONS, type PermissionCode } from '@/src/auth/permissions'
 import { adminReturnUrl } from '@/lib/admin-return-url'
 import { auditAdminAction } from '@/lib/audit-log'
 import { logger } from '@/lib/logger'
+import { isActiveTokenWalletType, walletTypeLabel } from '@/lib/token-balance'
 
 /**
  * Aksi tulis modul Entitlements & Settings.
@@ -154,6 +155,7 @@ export async function adjustWalletAction(form: FormData) {
     const amount = number(form, 'amount')
     const reason = text(form, 'reason')
     if (!userId) throw new Error('User is required')
+    if (!isActiveTokenWalletType(walletType)) throw new Error('Unknown wallet type')
     if (amount === null) throw new Error('Amount must not be zero')
 
     const client = await createClient()
@@ -165,7 +167,7 @@ export async function adjustWalletAction(form: FormData) {
     })
     if (error) throw new Error(error.message)
     const payload = (data ?? {}) as { balance?: number }
-    summary = `Saldo ${walletType} disesuaikan ${amount > 0 ? '+' : ''}${amount}. Saldo sekarang ${payload.balance ?? '—'}.`
+    summary = `Saldo ${walletTypeLabel(walletType)} disesuaikan ${amount > 0 ? '+' : ''}${amount}. Saldo sekarang ${payload.balance ?? '—'}.`
     audit = {
       entityType: 'wallet',
       entityId: userId,
@@ -219,6 +221,7 @@ export async function upsertVoucherAction(form: FormData) {
     const maxUses = number(form, 'max_uses')
     const expiresRaw = text(form, 'expires_at')
     const walletType = text(form, 'wallet_type')
+    if (walletType && !isActiveTokenWalletType(walletType)) throw new Error('Unknown wallet type')
 
     const client = await createClient()
     const { error } = await client.rpc('admin_upsert_voucher', {

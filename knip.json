@@ -7,6 +7,7 @@
     "scripts/**/*.{js,mjs,ts}",
     "load-test/**/*.{js,mjs}",
     "supabase/functions/**/index.ts",
+    "supabase/functions/deno.d.ts",
     "tests/**/*.spec.{ts,tsx}",
     "tests/e2e/**/*.{ts,tsx,mjs}",
     "playwright.cpns-rc.config.ts"

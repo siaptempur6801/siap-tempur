@@ -28,6 +28,11 @@ import {
 import { AdminDataTable } from '@/components/admin/data-display/AdminDataTable'
 import { formatDate, formatDateTime, formatNumber } from '@/lib/admin-format'
 import { adminPageSummary, parseAdminPage } from '@/lib/admin-pagination'
+import {
+  ACTIVE_TOKEN_WALLET_TYPES,
+  isActiveTokenWalletType,
+  walletTypeLabel,
+} from '@/lib/token-balance'
 import { cn } from '@/lib/utils'
 import { PERMISSIONS } from '@/src/auth/permissions'
 import {
@@ -38,7 +43,6 @@ import {
   adminPlatformService,
   entitlementStatusLabel,
   transactionSourceLabel,
-  walletTypeLabel,
 } from '@/src/services/admin-platform.service'
 import { authorizationService } from '@/src/services/authorization.service'
 import { ArrowLeft, Coins, Plus, Ticket, UserCheck, Wallet } from 'lucide-react'
@@ -76,8 +80,6 @@ type SearchParams = {
 }
 
 type AccessSection = 'wallets' | 'vouchers' | 'entitlements'
-
-const WALLET_TYPES = ['exam_token_cpns', 'exam_token_tka', 'exam_token'] as const
 
 const LIST_PAGE_SIZE = 50
 
@@ -123,6 +125,7 @@ export default async function AdminEntitlementsPage({
   const selectedUserId = params.user || null
   const walletSearch = params.wallet_q ?? params.q ?? ''
   const entitlementSearch = params.entitlement_q ?? params.q ?? ''
+  const walletTypeFilter = isActiveTokenWalletType(params.wallet_type) ? params.wallet_type : ''
   const activeSection: AccessSection = params.voucher
     ? 'vouchers'
     : params.section === 'wallets' ||
@@ -153,7 +156,7 @@ export default async function AdminEntitlementsPage({
     selectedData
       ? selectedData.then(([user, access]) => ({
           wallets: access.wallets
-            .filter((wallet) => !params.wallet_type || wallet.wallet_type === params.wallet_type)
+            .filter((wallet) => !walletTypeFilter || wallet.wallet_type === walletTypeFilter)
             .map((wallet) => ({
               id: String(wallet.id),
               user_id: selectedUserId!,
@@ -164,13 +167,13 @@ export default async function AdminEntitlementsPage({
               email: null,
             })),
           total: access.wallets.filter(
-            (wallet) => !params.wallet_type || wallet.wallet_type === params.wallet_type,
+            (wallet) => !walletTypeFilter || wallet.wallet_type === walletTypeFilter,
           ).length,
         }))
       : activeSection === 'wallets'
         ? adminPlatformService.listWallets({
             search: walletSearch || null,
-            walletType: params.wallet_type || null,
+            walletType: walletTypeFilter || null,
             limit: 50,
             offset: parseListPage(params.wallet_page).offset,
           })
@@ -207,7 +210,7 @@ export default async function AdminEntitlementsPage({
     selectedUserId
       ? adminPlatformService.listWalletTransactions({
           userId: selectedUserId,
-          walletType: params.wallet_type || null,
+          walletType: walletTypeFilter || null,
           limit: 25,
         })
       : Promise.resolve({ transactions: [], total: 0 }),
@@ -226,7 +229,7 @@ export default async function AdminEntitlementsPage({
   backQuery.set('section', activeSection)
   if (walletSearch) backQuery.set('wallet_q', walletSearch)
   if (entitlementSearch) backQuery.set('entitlement_q', entitlementSearch)
-  if (params.wallet_type) backQuery.set('wallet_type', params.wallet_type)
+  if (walletTypeFilter) backQuery.set('wallet_type', walletTypeFilter)
   if (params.status) backQuery.set('status', params.status)
   if (selectedUserId) backQuery.set('user', selectedUserId)
   if (params.wallet_page) backQuery.set('wallet_page', params.wallet_page)
@@ -244,7 +247,7 @@ export default async function AdminEntitlementsPage({
       <input type="hidden" name="return_section" value={activeSection} />
       <input type="hidden" name="return_wallet_q" value={walletSearch} />
       <input type="hidden" name="return_entitlement_q" value={entitlementSearch} />
-      <input type="hidden" name="return_wallet_type" value={params.wallet_type || ''} />
+      <input type="hidden" name="return_wallet_type" value={walletTypeFilter} />
       <input type="hidden" name="return_status" value={params.status || ''} />
       <input type="hidden" name="return_user" value={selectedUserId || ''} />
       <input type="hidden" name="return_wallet_page" value={params.wallet_page || ''} />
@@ -306,9 +309,11 @@ export default async function AdminEntitlementsPage({
             <WalletAdjustForm
               userId={selectedUserId}
               defaultWalletType={
-                selectedWallet?.wallet_type ?? (params.wallet_type || 'exam_token_cpns')
+                selectedWallet && isActiveTokenWalletType(selectedWallet.wallet_type)
+                  ? selectedWallet.wallet_type
+                  : walletTypeFilter || ACTIVE_TOKEN_WALLET_TYPES[0]
               }
-              walletOptions={WALLET_TYPES.map((type) => ({
+              walletOptions={ACTIVE_TOKEN_WALLET_TYPES.map((type) => ({
                 value: type,
                 label: walletTypeLabel(type),
               }))}
@@ -421,7 +426,7 @@ export default async function AdminEntitlementsPage({
             title="Saldo per tipe dompet"
             description="Token yang beredar dan belum terpakai."
           />
-          <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
             {overview.wallets.map((wallet) => (
               <div
                 key={wallet.wallet_type}
@@ -534,11 +539,18 @@ export default async function AdminEntitlementsPage({
                 <select
                   className={adminInputClass}
                   name="wallet_type"
-                  defaultValue={editingVoucher?.wallet_type ?? ''}
+                  defaultValue={
+                    isActiveTokenWalletType(editingVoucher?.wallet_type)
+                      ? editingVoucher.wallet_type
+                      : ''
+                  }
                 >
                   <option value="">Semua program</option>
-                  <option value="exam_token_cpns">Token CPNS</option>
-                  <option value="exam_token_tka">Token TKA</option>
+                  {ACTIVE_TOKEN_WALLET_TYPES.map((type) => (
+                    <option key={type} value={type}>
+                      {walletTypeLabel(type)}
+                    </option>
+                  ))}
                 </select>
               </label>
               <label className="space-y-1.5">
@@ -689,8 +701,8 @@ export default async function AdminEntitlementsPage({
                     name: 'wallet_type',
                     ariaLabel: 'Filter tipe dompet',
                     placeholder: 'Semua tipe dompet',
-                    defaultValue: params.wallet_type || '',
-                    options: WALLET_TYPES.map((type) => ({
+                    defaultValue: walletTypeFilter,
+                    options: ACTIVE_TOKEN_WALLET_TYPES.map((type) => ({
                       value: type,
                       label: walletTypeLabel(type),
                     })),
@@ -777,7 +789,7 @@ export default async function AdminEntitlementsPage({
                 section: 'wallets',
                 wallet_q: walletSearch,
                 entitlement_q: entitlementSearch,
-                wallet_type: params.wallet_type,
+                wallet_type: walletTypeFilter || undefined,
                 status: params.status,
                 user: params.user,
                 returnTo: params.returnTo,
@@ -815,7 +827,7 @@ export default async function AdminEntitlementsPage({
                 hiddenFields={{
                   section: 'entitlements',
                   wallet_q: walletSearch,
-                  wallet_type: params.wallet_type,
+                  wallet_type: walletTypeFilter || undefined,
                   user: selectedUserId || undefined,
                 }}
               />
@@ -887,7 +899,7 @@ export default async function AdminEntitlementsPage({
                 section: 'entitlements',
                 wallet_q: walletSearch,
                 entitlement_q: entitlementSearch,
-                wallet_type: params.wallet_type,
+                wallet_type: walletTypeFilter || undefined,
                 status: params.status,
                 user: params.user,
                 returnTo: params.returnTo,

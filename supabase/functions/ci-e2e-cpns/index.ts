@@ -9,7 +9,7 @@ const ALLOWED_REPOSITORIES = (
   Deno.env.get('CI_E2E_ALLOWED_REPOSITORIES') ?? '8shagrid/siap-tempur,siaptempur6801/siap-tempur'
 )
   .split(',')
-  .map((repository) => repository.trim())
+  .map((repository: string) => repository.trim())
   .filter(Boolean)
 // Fungsi ini membuat/menghapus user uji memakai service role, jadi hanya boleh
 // berjalan di project staging. Di project lain (mis. production) ia menolak semua
@@ -191,7 +191,7 @@ async function provision(body: Body) {
     const { error: walletError } = await admin.from('wallets').upsert(
       {
         user_id: userId,
-        wallet_type: 'exam_token',
+        wallet_type: 'exam_token_cpns',
         balance: 3,
         updated_at: now,
       },

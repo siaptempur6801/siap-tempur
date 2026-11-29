@@ -20,6 +20,7 @@ const eslintConfig = defineConfig([
     'out/**',
     'build/**',
     'next-env.d.ts',
+    'supabase/functions/deno.d.ts',
     // Artefak test/E2E (di-gitignore, tapi ESLint flat config tidak membacanya):
     'playwright-report/**',
     'playwright-report-*/**',

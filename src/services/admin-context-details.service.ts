@@ -1,5 +1,6 @@
 import 'server-only'
 
+import { ACTIVE_TOKEN_WALLET_TYPES } from '@/lib/token-balance'
 import { escapePostgrestValue } from '@/lib/postgrest-filter'
 import { createV2AdminClient } from '@/lib/utils/supabase/server'
 import { PERMISSIONS } from '@/src/auth/permissions'
@@ -33,6 +34,7 @@ export async function getAdminUserAccess(userId: string) {
       .from('wallets')
       .select('id, user_id, wallet_type, balance, updated_at')
       .eq('user_id', userId)
+      .in('wallet_type', [...ACTIVE_TOKEN_WALLET_TYPES])
       .order('wallet_type'),
     db
       .from('entitlements')

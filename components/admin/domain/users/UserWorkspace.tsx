@@ -19,11 +19,15 @@ import { AdminTabs } from '@/components/admin/navigation/AdminTabs'
 import { formatDateTime, formatNumber, formatRupiah } from '@/lib/admin-format'
 import { adminPageSummary } from '@/lib/admin-pagination'
 import { adminReturnUrl } from '@/lib/admin-return-url'
+import {
+  ACTIVE_TOKEN_WALLET_TYPES,
+  isActiveTokenWalletType,
+  walletTypeLabel,
+} from '@/lib/token-balance'
 import { PERMISSIONS } from '@/src/auth/permissions'
 import {
   entitlementStatusLabel,
   transactionSourceLabel,
-  walletTypeLabel,
 } from '@/src/services/admin-platform.service'
 import { listAdminOrders } from '@/src/services/admin-commerce-workspace.service'
 import {
@@ -249,15 +253,14 @@ export default async function UserDetailPage({
                 <WalletAdjustForm
                   userId={userId}
                   defaultWalletType={
-                    access.wallets[0]?.wallet_type
+                    isActiveTokenWalletType(String(access.wallets[0]?.wallet_type ?? ''))
                       ? String(access.wallets[0].wallet_type)
-                      : 'exam_token_cpns'
+                      : ACTIVE_TOKEN_WALLET_TYPES[0]
                   }
-                  walletOptions={[
-                    { value: 'exam_token_cpns', label: walletTypeLabel('exam_token_cpns') },
-                    { value: 'exam_token_tka', label: walletTypeLabel('exam_token_tka') },
-                    { value: 'exam_token', label: walletTypeLabel('exam_token') },
-                  ]}
+                  walletOptions={ACTIVE_TOKEN_WALLET_TYPES.map((type) => ({
+                    value: type,
+                    label: walletTypeLabel(type),
+                  }))}
                   returnTo={self}
                   className="grid gap-3 xl:grid-cols-[1fr_1fr_1.6fr_auto]"
                 />

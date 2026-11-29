@@ -1,3 +1,4 @@
+import { ACTIVE_TOKEN_WALLET_TYPES, isActiveTokenWalletType } from '@/lib/token-balance'
 import { createClient } from '@/lib/utils/supabase/server'
 
 /**
@@ -176,6 +177,19 @@ function bool(value: unknown): boolean {
   return value === true
 }
 
+function updatedAtMs(value: string | null): number {
+  if (!value) return -Infinity
+  const parsed = Date.parse(value)
+  return Number.isFinite(parsed) ? parsed : -Infinity
+}
+
+function compareWalletRows(a: AdminWalletRow, b: AdminWalletRow): number {
+  if (a.balance !== b.balance) return b.balance - a.balance
+  const timeDiff = updatedAtMs(b.updated_at) - updatedAtMs(a.updated_at)
+  if (timeDiff !== 0 && !Number.isNaN(timeDiff)) return timeDiff
+  return a.id.localeCompare(b.id)
+}
+
 /* ---------------------------------------------------------------------- service */
 
 class AdminPlatformService {
@@ -188,14 +202,16 @@ class AdminPlatformService {
     if (error) throw new Error(error.message)
     const payload = asObject(data)
     return {
-      wallets: asArray(payload.wallets).map((row) => {
-        const wallet = asObject(row)
-        return {
-          wallet_type: str(wallet.wallet_type),
-          wallets: num(wallet.wallets),
-          balance: num(wallet.balance),
-        }
-      }),
+      wallets: asArray(payload.wallets)
+        .map((row) => {
+          const wallet = asObject(row)
+          return {
+            wallet_type: str(wallet.wallet_type),
+            wallets: num(wallet.wallets),
+            balance: num(wallet.balance),
+          }
+        })
+        .filter((wallet) => isActiveTokenWalletType(wallet.wallet_type)),
       transactions_total: num(payload.transactions_total),
       transactions_30d: num(payload.transactions_30d),
       vouchers_total: num(payload.vouchers_total),
@@ -206,21 +222,18 @@ class AdminPlatformService {
     }
   }
 
-  /** Daftar dompet per pengguna. */
-  async listWallets(
-    filters: {
-      search?: string | null
-      walletType?: string | null
-      limit?: number
-      offset?: number
-    } = {},
-  ) {
-    const client = await createClient()
+  private async fetchWalletPage(
+    client: Awaited<ReturnType<typeof createClient>>,
+    search: string | null | undefined,
+    walletType: string,
+    limit: number,
+    offset: number,
+  ): Promise<{ wallets: AdminWalletRow[]; total: number }> {
     const { data, error } = await client.rpc('admin_list_wallets', {
-      p_search: filters.search || null,
-      p_wallet_type: filters.walletType || null,
-      p_limit: filters.limit ?? 50,
-      p_offset: filters.offset ?? 0,
+      p_search: search || null,
+      p_wallet_type: walletType,
+      p_limit: limit,
+      p_offset: offset,
     })
     if (error) throw new Error(error.message)
     const payload = asObject(data)
@@ -241,6 +254,82 @@ class AdminPlatformService {
     }
   }
 
+  /** Daftar dompet per pengguna (hanya tipe dompet aktif, tanpa `exam_token` legacy). */
+  async listWallets(
+    filters: {
+      search?: string | null
+      walletType?: string | null
+      limit?: number
+      offset?: number
+    } = {},
+  ) {
+    const limit = Math.min(Math.max(Math.trunc(filters.limit ?? 50), 1), 200)
+    const offset = Math.max(Math.trunc(filters.offset ?? 0), 0)
+    const rawWalletType = filters.walletType?.trim() || ''
+
+    if (rawWalletType && !isActiveTokenWalletType(rawWalletType)) {
+      return { wallets: [] as AdminWalletRow[], total: 0 }
+    }
+
+    const client = await createClient()
+    if (rawWalletType) {
+      return this.fetchWalletPage(client, filters.search, rawWalletType, limit, offset)
+    }
+
+    const needed = offset + limit
+    const firstLimit = Math.min(200, needed)
+    const buckets = await Promise.all(
+      ACTIVE_TOKEN_WALLET_TYPES.map(async (walletType) => ({
+        walletType,
+        ...(await this.fetchWalletPage(client, filters.search, walletType, firstLimit, 0)),
+      })),
+    )
+
+    const total = buckets.reduce((sum, bucket) => sum + bucket.total, 0)
+    if (offset >= total) {
+      return { wallets: [] as AdminWalletRow[], total }
+    }
+
+    const nonEmpty = buckets.filter((bucket) => bucket.total > 0)
+    if (nonEmpty.length === 1) {
+      const only = nonEmpty[0]
+      if (needed <= only.wallets.length || only.wallets.length >= only.total) {
+        return { wallets: only.wallets.slice(offset, needed), total }
+      }
+      return this.fetchWalletPage(client, filters.search, only.walletType, limit, offset)
+    }
+
+    const merged = nonEmpty.flatMap((bucket) => bucket.wallets)
+    if (nonEmpty.length > 1 && needed > firstLimit) {
+      const extraPromises: Array<Promise<AdminWalletRow[]>> = []
+      for (const bucket of nonEmpty) {
+        const target = Math.min(bucket.total, needed)
+        for (let chunkOffset = firstLimit; chunkOffset < target; chunkOffset += 200) {
+          const chunkLimit = Math.min(200, target - chunkOffset)
+          extraPromises.push(
+            this.fetchWalletPage(
+              client,
+              filters.search,
+              bucket.walletType,
+              chunkLimit,
+              chunkOffset,
+            ).then((page) => page.wallets),
+          )
+        }
+      }
+      const extraPages = await Promise.all(extraPromises)
+      for (const rows of extraPages) {
+        merged.push(...rows)
+      }
+    }
+
+    merged.sort(compareWalletRows)
+    return {
+      wallets: merged.slice(offset, needed),
+      total,
+    }
+  }
+
   /** Riwayat transaksi satu pengguna. */
   async listWalletTransactions(
     filters: {
@@ -250,10 +339,14 @@ class AdminPlatformService {
       offset?: number
     } = {},
   ) {
+    const rawWalletType = filters.walletType?.trim() || ''
+    if (rawWalletType && !isActiveTokenWalletType(rawWalletType)) {
+      return { transactions: [] as AdminWalletTransaction[], total: 0 }
+    }
     const client = await createClient()
     const { data, error } = await client.rpc('admin_list_wallet_transactions', {
       p_user_id: filters.userId || null,
-      p_wallet_type: filters.walletType || null,
+      p_wallet_type: rawWalletType || null,
       p_limit: filters.limit ?? 50,
       p_offset: filters.offset ?? 0,
     })
@@ -418,17 +511,6 @@ class AdminPlatformService {
 }
 
 export const adminPlatformService = new AdminPlatformService()
-
-/** Tipe dompet yang dikenal beserta labelnya. */
-const WALLET_TYPE_LABELS: Record<string, string> = {
-  exam_token_cpns: 'Token CPNS',
-  exam_token_tka: 'Token TKA',
-  exam_token: 'Token (legacy)',
-}
-
-export function walletTypeLabel(code: string) {
-  return WALLET_TYPE_LABELS[code] || code
-}
 
 /** Jenis sumber transaksi dompet → label yang bisa dibaca. */
 const TRANSACTION_SOURCE_LABELS: Record<string, string> = {

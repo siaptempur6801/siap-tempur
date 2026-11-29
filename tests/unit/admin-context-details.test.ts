@@ -69,6 +69,7 @@ describe('context detail authorization and isolation', () => {
     mocks.from.mockImplementation((table) => (table === 'wallets' ? wallets : entitlements))
     expect(await getAdminUserAccess('user-a')).toEqual({ wallets: [], entitlements: [] })
     expect(wallets.eq).toHaveBeenCalledWith('user_id', 'user-a')
+    expect(wallets.in).toHaveBeenCalledWith('wallet_type', ['exam_token_cpns', 'exam_token_tka'])
     expect(entitlements.eq).toHaveBeenCalledWith('user_id', 'user-a')
     expect(mocks.from).not.toHaveBeenCalledWith('features')
   })
