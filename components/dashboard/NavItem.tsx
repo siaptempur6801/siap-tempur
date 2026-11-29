@@ -18,7 +18,7 @@ interface NavItemProps {
 function matchesPath(pathname: string, href: string, exact = false) {
   const pathOnly = href.split('#')[0] || href
   if (exact || pathOnly.endsWith('/dashboard')) return pathname === pathOnly
-  return pathname.startsWith(pathOnly)
+  return pathname === pathOnly || pathname.startsWith(`${pathOnly}/`)
 }
 
 export function NavItem({

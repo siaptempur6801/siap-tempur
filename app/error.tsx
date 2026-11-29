@@ -18,7 +18,7 @@ export default function Error({
 
   return (
     <main className="st-product flex min-h-screen items-center justify-center bg-background px-4 py-12 font-body">
-      <section className="w-full max-w-lg border-2 border-slate-900 bg-white p-6 text-center sm:p-8">
+      <section className="w-full max-w-lg rounded-2xl border-2 border-slate-900 bg-white p-6 text-center st-shadow-md sm:p-8">
         <MascotBubble name="tara" size="sm" bubbleTone="peach" className="mx-auto w-fit">
           Ada gangguan kecil di halaman ini. Coba lagi, ya — kalau masih, kembali ke dashboard.
         </MascotBubble>
@@ -29,8 +29,8 @@ export default function Error({
           Halaman ini belum bisa dimuat.
         </h1>
         <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-slate-600 sm:text-base">
-          Coba lagi. Jika gangguan masih muncul, kamu bisa kembali ke dashboard dan melanjutkan dari
-          sana.
+          Coba lagi. Jika gangguan masih muncul, kamu bisa kembali ke ruang belajar CPNS / TKA atau
+          halaman utama.
         </p>
 
         <div className="mt-7 grid gap-3 sm:grid-cols-2">
@@ -46,6 +46,15 @@ export default function Error({
             className="st-button st-focus flex min-h-11 items-center justify-center gap-2 bg-white px-4 py-2.5 text-sm text-slate-900"
           >
             <Home size={17} /> Dashboard CPNS
+          </Link>
+        </div>
+
+        <div className="mt-3 flex flex-wrap justify-center gap-4 text-sm font-black">
+          <Link href="/onboarding" className="st-focus text-blue-700 hover:underline">
+            Pilih Program / TKA
+          </Link>
+          <Link href="/" className="st-focus text-slate-600 hover:underline">
+            Halaman Utama
           </Link>
         </div>
 

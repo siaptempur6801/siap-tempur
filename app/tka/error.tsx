@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { startTransition, useState } from 'react'
 import { AlertCircle, RotateCcw } from 'lucide-react'
 import { LoadingSpinner } from '@/components/ui/LoadingState'
+import TkaSurfaceLink from '@/components/tka/TkaSurfaceLink'
 
 export default function TkaError({
   reset,
@@ -47,11 +48,17 @@ export default function TkaError({
             )}
             {retrying ? 'Memuat ulang...' : 'Coba lagi'}
           </button>
-          <Link
-            href="/tka"
+          <TkaSurfaceLink
+            href="/onboarding/tka"
             className="st-focus inline-flex min-h-11 items-center justify-center rounded-lg border border-border-strong bg-white px-5 text-sm font-bold text-slate-700 hover:bg-slate-50"
           >
-            Kembali ke TKA
+            Pilih jenjang TKA
+          </TkaSurfaceLink>
+          <Link
+            href="/"
+            className="st-focus inline-flex min-h-11 items-center justify-center rounded-lg border border-border bg-white px-5 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+          >
+            Halaman Utama
           </Link>
         </div>
       </section>

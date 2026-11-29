@@ -2,7 +2,7 @@
 
 import { cn } from '@/lib/utils'
 import TkaSurfaceLink from '@/components/tka/TkaSurfaceLink'
-import { isTkaLevelAvailable } from '@/src/tka/context'
+import { isTkaLevelAvailable, type TkaLevel } from '@/src/tka/context'
 import { TKA_LEVEL_OPTIONS } from '@/components/onboarding/tka-level-options'
 import { BookOpenCheck, GraduationCap, School } from 'lucide-react'
 
@@ -25,12 +25,20 @@ const TONES = {
   SMA: 'bg-[var(--st-green-soft)]',
 } as const
 
-export default function TkaLevelChooser({ className }: { className?: string }) {
+export default function TkaLevelChooser({
+  className,
+  activeLevel,
+}: {
+  className?: string
+  activeLevel?: TkaLevel | null
+}) {
   return (
     <div className={cn('mx-auto grid w-full max-w-4xl gap-5 md:grid-cols-3', className)}>
       {TKA_LEVEL_OPTIONS.map((option) => {
         const Icon = ICONS[option.level]
         const available = isTkaLevelAvailable(option.level)
+        const isCurrent = activeLevel === option.level
+        const isFullReady = option.level === 'SMP'
         const href = `/tka/${option.level.toLowerCase()}`
 
         if (!available) {
@@ -56,16 +64,36 @@ export default function TkaLevelChooser({ className }: { className?: string }) {
             onClick={() => {
               document.cookie = `tka-level=${option.level}; Path=/; Max-Age=31536000; SameSite=Lax`
             }}
-            className="st-card-md st-focus group flex flex-col bg-white p-5 transition-transform hover:-translate-y-1 sm:p-6"
+            className={cn(
+              'st-card-md st-focus group flex flex-col bg-white p-5 transition-transform hover:-translate-y-1 sm:p-6',
+              isCurrent && 'ring-2 ring-blue-600/30',
+            )}
           >
-            <span
-              className={cn(
-                'flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border-2 border-[var(--st-ink)]',
-                TONES[option.level],
-              )}
-            >
-              <Icon size={24} />
-            </span>
+            <div className="flex items-start justify-between gap-2">
+              <span
+                className={cn(
+                  'flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border-2 border-[var(--st-ink)]',
+                  TONES[option.level],
+                )}
+              >
+                <Icon size={24} />
+              </span>
+              <div className="flex flex-wrap justify-end gap-1.5">
+                {isCurrent && (
+                  <span className="st-pill bg-blue-100 text-blue-800">Aktif saat ini</span>
+                )}
+                <span
+                  className={cn(
+                    'st-pill',
+                    isFullReady
+                      ? 'bg-[var(--st-green-soft)] text-emerald-800'
+                      : 'bg-[var(--st-yellow-soft)] text-amber-800',
+                  )}
+                >
+                  {isFullReady ? 'Lengkap tersedia' : 'Tahap penyiapan'}
+                </span>
+              </div>
+            </div>
 
             <h2 className="st-heading-display mt-5 text-3xl">{option.title}</h2>
             <p className="st-muted mt-3 font-semibold leading-relaxed">{option.description}</p>

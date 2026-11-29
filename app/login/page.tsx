@@ -13,9 +13,11 @@ export const metadata: Metadata = {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ returnTo?: string }>
+  searchParams: Promise<{ returnTo?: string; verified?: string }>
 }) {
-  const returnTo = sanitizeAuthReturnTo((await searchParams).returnTo)
+  const params = await searchParams
+  const returnTo = sanitizeAuthReturnTo(params.returnTo)
+  const justRegistered = params.verified === 'false'
   // Tautan Kembali hanya ke halaman publik; bila returnTo butuh login, kembali ke beranda
   // supaya pengguna tidak terpantul balik ke halaman login.
   const backHref = resolveAuthBackHref(returnTo)
@@ -42,9 +44,9 @@ export default async function LoginPage({
         <div className="grid flex-1 items-center gap-10 py-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
           <section className="hidden lg:block">
             <div className="st-kicker">Satu akun SiapTempur</div>
-            <h1 className="st-heading-display mt-5 text-6xl">
+            <p className="st-heading-display mt-5 text-6xl">
               Masuk dan lanjutkan dari progres terakhir.
-            </h1>
+            </p>
             <p className="st-muted mt-5 max-w-xl text-lg font-semibold leading-relaxed">
               Akun yang sama digunakan untuk CPNS dan TKA yang tersedia. Sesi, hasil, token, dan
               perkembangan belajar tetap tersimpan sesuai jalur belajarmu.
@@ -55,7 +57,7 @@ export default async function LoginPage({
             </MascotBubble>
           </section>
 
-          <LoginForm returnTo={returnTo} />
+          <LoginForm returnTo={returnTo} justRegistered={justRegistered} />
         </div>
       </div>
     </main>

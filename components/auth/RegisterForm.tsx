@@ -105,9 +105,9 @@ export default function RegisterForm({ returnTo }: { returnTo: string }) {
 
       <div>
         <div className="st-kicker">Buat akun</div>
-        <h2 id="register-title" className="st-heading-display mt-4 text-4xl md:text-5xl">
+        <h1 id="register-title" className="st-heading-display mt-4 text-4xl md:text-5xl">
           Mulai belajar dengan satu akun.
-        </h2>
+        </h1>
         <p className="st-muted mt-2 font-semibold">
           Daftar untuk menyimpan sesi, hasil, token, dan perkembangan belajar.
         </p>
@@ -252,6 +252,7 @@ export default function RegisterForm({ returnTo }: { returnTo: string }) {
               <Link
                 href="/syarat-ketentuan"
                 target="_blank"
+                rel="noopener noreferrer"
                 className="font-black text-blue-700 underline"
               >
                 Syarat &amp; Ketentuan
@@ -260,6 +261,7 @@ export default function RegisterForm({ returnTo }: { returnTo: string }) {
               <Link
                 href="/kebijakan-privasi"
                 target="_blank"
+                rel="noopener noreferrer"
                 className="font-black text-blue-700 underline"
               >
                 Kebijakan Privasi

@@ -56,13 +56,14 @@ function formatCompletedAt(value: string) {
 
 function dashboardKind(
   attempt: ActiveAttemptOverview,
-): { mode: 'practice' | 'tryout'; kind: DashboardActiveSessionKind } | null {
+): { mode: 'practice' | 'tryout'; kind: DashboardActiveSessionKind; sessionId: string } | null {
   const kind = practiceKind(attempt)
-  if (kind === 'full_tryout') return { mode: 'tryout', kind: 'full-tryout' }
-  if (kind === 'mini_tryout') return { mode: 'practice', kind: 'mini-tryout' }
-  if (kind === 'drill') return { mode: 'practice', kind: 'drilling-materi' }
+  if (kind === 'full_tryout') return { mode: 'tryout', kind: 'full-tryout', sessionId: attempt.id }
+  if (kind === 'mini_tryout')
+    return { mode: 'practice', kind: 'mini-tryout', sessionId: attempt.id }
+  if (kind === 'drill') return { mode: 'practice', kind: 'drilling-materi', sessionId: attempt.id }
   if (metadataString(attempt.metadata, 'examTypeCode') === 'EVENT')
-    return { mode: 'tryout', kind: 'event' }
+    return { mode: 'tryout', kind: 'event', sessionId: attempt.id }
   return null
 }
 

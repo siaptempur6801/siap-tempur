@@ -1,8 +1,10 @@
 'use client'
 
-import { BookOpen, CheckCircle2, Scale, Shield, Star, Target } from 'lucide-react'
+import Link from 'next/link'
+import { ArrowRight, BookOpen, CheckCircle2, Scale, Shield, Star, Target } from 'lucide-react'
 import { PageAnimateContainer, PageAnimateItem } from '@/components/ui/PageAnimate'
 import PageHeader from '@/components/ui/PageHeader'
+import { Button } from '@/components/ui/Button'
 import { SUBJECTS, PASSING_GRADES } from '@/lib/constants'
 
 interface SubTopic {
@@ -203,6 +205,12 @@ export default function MateriClient() {
                   {section.key}
                 </span>
                 <h2 className="text-lg font-semibold text-foreground">{subject.name}</h2>
+                <Link
+                  href={`/cpns/dashboard/drilling-materi#focused-${section.key.toLowerCase()}`}
+                  className="st-focus ml-auto inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
+                >
+                  Latihan {section.key} <ArrowRight size={15} />
+                </Link>
               </div>
 
               <div className="mt-5 grid gap-3 md:grid-cols-2">
@@ -234,6 +242,30 @@ export default function MateriClient() {
           </PageAnimateItem>
         )
       })}
+
+      <PageAnimateItem>
+        <section className="st-flat-card flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-xs font-medium text-muted-foreground">Langkah berikutnya</p>
+            <h2 className="mt-1 text-lg font-semibold text-foreground">
+              Siap mulai berlatih per materi?
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Uji pemahamanmu lewat Latihan Fokus per topik atau Mini Tryout per subtes.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild>
+              <Link href="/cpns/dashboard/drilling-materi">
+                Mulai Latihan Fokus <ArrowRight size={15} />
+              </Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link href="/cpns/dashboard/mini-tryout">Buka Mini Tryout</Link>
+            </Button>
+          </div>
+        </section>
+      </PageAnimateItem>
     </PageAnimateContainer>
   )
 }

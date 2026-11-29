@@ -277,10 +277,10 @@ export default async function TkaMiniTryoutPage({
               rapi.
             </p>
             <Link
-              href={base}
+              href={`${base}#aktivasi-jalur`}
               className="st-focus mt-3 inline-flex min-h-10 items-center gap-2 font-bold text-amber-950 hover:underline"
             >
-              Aktifkan di dashboard <ArrowRight size={15} />
+              Aktifkan di Ringkasan <ArrowRight size={15} />
             </Link>
           </div>
         )}

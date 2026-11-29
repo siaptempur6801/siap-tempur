@@ -2,7 +2,16 @@
 
 import { useState, useRef, useEffect, useId } from 'react'
 import SignoutConfirmation from './SignoutConfirmation'
-import { BarChart3, Clock3, Compass, Library, LogOut, User, Ticket } from 'lucide-react'
+import {
+  BarChart3,
+  Building2,
+  CalendarDays,
+  Compass,
+  Library,
+  ListChecks,
+  LogOut,
+  Ticket,
+} from 'lucide-react'
 import Link from 'next/link'
 import Image from 'next/image'
 
@@ -99,7 +108,7 @@ export default function MobileProfileDropdown({
         <nav
           id={contentId}
           aria-label="Menu profil"
-          className="absolute right-0 top-full mt-2 w-72 rounded-xl border border-border-strong bg-white shadow-lg z-50 overflow-hidden font-body"
+          className="absolute right-0 top-full z-50 mt-2 max-h-[calc(100dvh-5rem)] w-72 overflow-y-auto rounded-xl border border-border-strong bg-white font-body shadow-lg"
         >
           <div className="p-4 border-b border-border bg-muted/50">
             <p className="font-semibold text-sm truncate text-foreground">{displayName}</p>
@@ -115,21 +124,39 @@ export default function MobileProfileDropdown({
 
           <div className="p-2 relative z-10">
             <Link
+              href="/cpns/dashboard/mini-tryout"
+              className="st-focus flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-foreground hover:bg-muted transition-colors"
+              onClick={() => setIsOpen(false)}
+            >
+              <ListChecks size={18} />
+              Mini Tryout
+            </Link>
+
+            <Link
+              href="/cpns/dashboard/event"
+              className="st-focus flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-foreground hover:bg-muted transition-colors"
+              onClick={() => setIsOpen(false)}
+            >
+              <CalendarDays size={18} />
+              Event
+            </Link>
+
+            <Link
+              href="/cpns/dashboard/assignments"
+              className="st-focus flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-foreground hover:bg-muted transition-colors"
+              onClick={() => setIsOpen(false)}
+            >
+              <Building2 size={18} />
+              Assignment Instansi
+            </Link>
+
+            <Link
               href="/cpns/dashboard/materi"
               className="st-focus flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-foreground hover:bg-muted transition-colors"
               onClick={() => setIsOpen(false)}
             >
               <Library size={18} />
               Kisi-Kisi
-            </Link>
-
-            <Link
-              href="/cpns/dashboard/riwayat"
-              className="st-focus flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-foreground hover:bg-muted transition-colors"
-              onClick={() => setIsOpen(false)}
-            >
-              <Clock3 size={18} />
-              Hasil
             </Link>
 
             <Link
@@ -151,12 +178,12 @@ export default function MobileProfileDropdown({
             </Link>
 
             <Link
-              href="/cpns/dashboard/profile"
+              href="/cpns/dashboard/beli-paket"
               className="st-focus flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-foreground hover:bg-muted transition-colors"
               onClick={() => setIsOpen(false)}
             >
-              <User size={18} />
-              Profil Saya
+              <Ticket size={18} />
+              Beli Token
             </Link>
 
             <button

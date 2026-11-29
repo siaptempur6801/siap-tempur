@@ -61,9 +61,9 @@ export default async function TkaTryoutPage({ params }: { params: Promise<{ leve
         title={`Tryout TKA ${level}`}
         description={`Tryout TKA ${level} belum tersedia. Kamu bisa kembali ke Ringkasan untuk melihat kegiatan belajar lainnya.`}
         actionHref={base}
-        actionLabel="Kembali ke dashboard"
+        actionLabel="Kembali ke Ringkasan"
         noticeTitle="Tryout belum tersedia"
-        noticeDescription={`Tryout TKA ${level} belum dapat dimulai. Kembali ke dashboard untuk melanjutkan kegiatan belajar yang tersedia.`}
+        noticeDescription={`Tryout TKA ${level} belum dapat dimulai. Kembali ke Ringkasan untuk melanjutkan kegiatan belajar yang tersedia.`}
       />
     )
   }
@@ -223,10 +223,10 @@ export default async function TkaTryoutPage({ params }: { params: Promise<{ leve
               tersimpan.
             </p>
             <Link
-              href={base}
+              href={`${base}#aktivasi-jalur`}
               className="st-focus mt-3 inline-flex min-h-10 items-center gap-2 font-bold text-amber-950 hover:underline"
             >
-              Aktifkan di dashboard <ArrowRight size={15} />
+              Aktifkan di Ringkasan <ArrowRight size={15} />
             </Link>
           </div>
         )}

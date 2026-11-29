@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
+import Link from 'next/link'
 import { AlertTriangle, RotateCcw } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 
@@ -34,9 +35,14 @@ export default function DashboardError({
           Coba muat ulang bagian ini. Jika masalah masih muncul, kembali beberapa saat lagi tanpa
           perlu mengulang aktivitas yang sudah tersimpan.
         </p>
-        <Button type="button" className="mt-5" onClick={() => reset()}>
-          <RotateCcw size={16} aria-hidden="true" /> Coba lagi
-        </Button>
+        <div className="mt-5 flex flex-wrap justify-center gap-3">
+          <Button type="button" onClick={() => reset()}>
+            <RotateCcw size={16} aria-hidden="true" /> Coba lagi
+          </Button>
+          <Button asChild variant="outline">
+            <Link href="/cpns/dashboard">Kembali ke Beranda</Link>
+          </Button>
+        </div>
       </section>
     </div>
   )

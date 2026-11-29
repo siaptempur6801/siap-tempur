@@ -12,7 +12,13 @@ import { resolvePostLoginRedirect, sanitizeAuthReturnTo } from '@/lib/auth-redir
 import { trackProductEvent } from '@/lib/product-analytics'
 import { acquireSingleFlightLock, releaseSingleFlightLock } from '@/lib/single-flight-lock'
 
-export default function LoginForm({ returnTo }: { returnTo: string }) {
+export default function LoginForm({
+  returnTo,
+  justRegistered = false,
+}: {
+  returnTo: string
+  justRegistered?: boolean
+}) {
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null)
@@ -122,13 +128,25 @@ export default function LoginForm({ returnTo }: { returnTo: string }) {
 
       <div>
         <div className="st-kicker">Masuk ke akun</div>
-        <h2 id="login-title" className="st-heading-display mt-4 text-4xl md:text-5xl">
+        <h1 id="login-title" className="st-heading-display mt-4 text-4xl md:text-5xl">
           Selamat datang kembali.
-        </h2>
+        </h1>
         <p className="st-muted mt-2 font-semibold">
           Masuk untuk melanjutkan sesi dan perkembangan belajarmu.
         </p>
       </div>
+
+      {justRegistered && !unverifiedEmail && (
+        <div
+          className="mt-6 rounded-xl border-2 border-[var(--st-ink)] bg-[var(--st-blue-soft)] p-4"
+          role="status"
+        >
+          <p className="font-black">Akun berhasil dibuat.</p>
+          <p className="st-muted mt-1 text-sm font-semibold">
+            Cek kotak masuk atau folder spam email kamu untuk verifikasi sebelum masuk.
+          </p>
+        </div>
+      )}
 
       {unverifiedEmail && (
         <div

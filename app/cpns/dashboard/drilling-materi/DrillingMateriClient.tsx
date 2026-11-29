@@ -220,7 +220,7 @@ export default function DrillingMateriClient({
           </>
         }
         aside={
-          <div className="grid grid-cols-3 gap-2 sm:min-w-[360px]">
+          <div className="grid w-full grid-cols-3 gap-2 sm:w-auto sm:min-w-[290px]">
             <SummaryTile value={String(DRILLING_MATERI_QUESTION_COUNT)} label="soal / materi" />
             <SummaryTile value={String(TRYOUT_TOKEN_COST)} label="token / sesi" accent />
             <SummaryTile value={String(quota)} label="token kamu" />
@@ -238,7 +238,7 @@ export default function DrillingMateriClient({
         </section>
       )}
 
-      {!hasToken && totalActiveSessions === 0 && (
+      {!hasToken && (
         <section
           className="st-card flex flex-col gap-3 bg-red-50 p-4 text-sm font-bold text-red-800 sm:flex-row sm:items-center sm:justify-between"
           role="status"
@@ -272,7 +272,11 @@ export default function DrillingMateriClient({
             const { Icon } = style
 
             return (
-              <section key={type} className="space-y-4" aria-labelledby={`focused-${type}`}>
+              <section
+                key={type}
+                className="space-y-4"
+                aria-labelledby={`focused-${type.toLowerCase()}`}
+              >
                 <div className="flex items-center gap-3">
                   <div
                     className={cn(
@@ -286,7 +290,7 @@ export default function DrillingMateriClient({
                     <p className="text-xs font-medium text-muted-foreground">Bagian SKD</p>
                     <h2
                       id={`focused-${type.toLowerCase()}`}
-                      className="text-lg font-semibold text-foreground"
+                      className="scroll-mt-20 text-lg font-semibold text-foreground"
                     >
                       {type} · {style.sectionTitle}
                     </h2>
@@ -361,31 +365,38 @@ export default function DrillingMateriClient({
                           </div>
                         )}
 
-                        <Button
-                          type="button"
-                          onClick={() => handleStartDrill(material)}
-                          disabled={
-                            Boolean(loadingKey) ||
-                            !hasEnoughQuestions ||
-                            (!activeSession && !hasToken)
-                          }
-                          className="mt-5 w-full"
-                        >
-                          {isLoading ? (
-                            <>
-                              <LoadingSpinner label="Menyiapkan Latihan Fokus" /> Menyiapkan...
-                            </>
-                          ) : (
-                            <>
-                              {!activeSession && !hasToken
-                                ? 'Token belum cukup'
-                                : activeSession
-                                  ? 'Lanjutkan Latihan Fokus'
-                                  : 'Mulai Latihan Fokus'}{' '}
-                              <ArrowRight size={17} />
-                            </>
-                          )}
-                        </Button>
+                        {!activeSession && !hasToken && hasEnoughQuestions ? (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => router.push('/cpns/dashboard/beli-paket')}
+                            className="mt-5 w-full"
+                          >
+                            Beli Token <ArrowRight size={17} />
+                          </Button>
+                        ) : (
+                          <Button
+                            type="button"
+                            onClick={() => handleStartDrill(material)}
+                            disabled={Boolean(loadingKey) || !hasEnoughQuestions}
+                            className="mt-5 w-full"
+                          >
+                            {isLoading ? (
+                              <>
+                                <LoadingSpinner label="Menyiapkan Latihan Fokus" /> Menyiapkan...
+                              </>
+                            ) : (
+                              <>
+                                {!hasEnoughQuestions
+                                  ? 'Segera tersedia'
+                                  : activeSession
+                                    ? 'Lanjutkan Latihan Fokus'
+                                    : 'Mulai Latihan Fokus'}{' '}
+                                <ArrowRight size={17} />
+                              </>
+                            )}
+                          </Button>
+                        )}
                       </article>
                     )
                   })}

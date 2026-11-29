@@ -143,12 +143,6 @@ export default function LeaderboardClient({
                     'xl:grid xl:grid-cols-12 xl:items-center',
                   )}
                 >
-                  {isCurrentUser && (
-                    <div className="absolute right-3 top-3 rounded-md bg-info-muted px-2 py-1 text-xs font-medium text-info">
-                      Anda
-                    </div>
-                  )}
-
                   {/* --- MOBILE LAYOUT (< 1280px) --- */}
                   <div className="xl:hidden p-4 flex items-start gap-4">
                     {/* Rank */}
@@ -175,13 +169,20 @@ export default function LeaderboardClient({
                         </div>
 
                         <div className="flex-1 min-w-0 flex flex-col pt-0.5">
-                          <div
-                            className={cn(
-                              'truncate text-sm font-semibold leading-tight',
-                              isCurrentUser ? 'text-primary' : 'text-foreground',
+                          <div className="flex min-w-0 items-center gap-2">
+                            <span
+                              className={cn(
+                                'truncate text-sm font-semibold leading-tight',
+                                isCurrentUser ? 'text-primary' : 'text-foreground',
+                              )}
+                            >
+                              {entry.full_name || 'Pejuang Tanpa Nama'}
+                            </span>
+                            {isCurrentUser && (
+                              <span className="shrink-0 rounded-md bg-info-muted px-2 py-0.5 text-xs font-medium text-info">
+                                Anda
+                              </span>
                             )}
-                          >
-                            {entry.full_name || 'Pejuang Tanpa Nama'}
                           </div>
                           <div className="mt-1 flex items-center gap-2">
                             <span className="text-xs font-medium text-muted-foreground">
@@ -246,13 +247,20 @@ export default function LeaderboardClient({
                           <User className="text-gray-400 w-7 h-7" />
                         )}
                       </div>
-                      <div
-                        className={cn(
-                          'truncate text-sm font-semibold',
-                          isCurrentUser ? 'text-primary' : 'text-foreground',
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span
+                          className={cn(
+                            'truncate text-sm font-semibold',
+                            isCurrentUser ? 'text-primary' : 'text-foreground',
+                          )}
+                        >
+                          {entry.full_name || 'Pejuang Tanpa Nama'}
+                        </span>
+                        {isCurrentUser && (
+                          <span className="shrink-0 rounded-md bg-info-muted px-2 py-0.5 text-xs font-medium text-info">
+                            Anda
+                          </span>
                         )}
-                      >
-                        {entry.full_name || 'Pejuang Tanpa Nama'}
                       </div>
                     </div>
 

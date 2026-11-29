@@ -80,7 +80,7 @@ export function LandingHeader({ user, primaryHref, primaryLabel }: CtaProps & { 
             >
               <Menu size={20} />
             </summary>
-            <div className="absolute right-0 top-full mt-3 w-[min(19rem,calc(100vw-2rem))] rounded-2xl border-2 border-[var(--st-ink)] bg-white p-3 st-shadow-md">
+            <div className="absolute right-0 top-full mt-3 max-h-[calc(100dvh-6rem)] w-[min(19rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border-2 border-[var(--st-ink)] bg-white p-3 st-shadow-md">
               <nav className="grid gap-1 text-sm font-black" aria-label="Navigasi mobile">
                 <LandingNav items={navItems} variant="mobile" />
               </nav>

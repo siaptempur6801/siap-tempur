@@ -82,10 +82,10 @@ export default async function TkaResultPage({
   searchParams,
 }: {
   params: Promise<{ level: string; sessionId: string }>
-  searchParams: Promise<{ completed?: string }>
+  searchParams: Promise<{ completed?: string; from?: string }>
 }) {
   const { level: rawLevel, sessionId } = await params
-  const { completed } = await searchParams
+  const { completed, from } = await searchParams
   const level = parseTkaLevel(rawLevel)
   if (!level) notFound()
 
@@ -185,11 +185,35 @@ export default async function TkaResultPage({
   const correctCount = result.reviewItems.filter((item) => item.isCorrect === true).length
   const repeatWrongEnabled = level === 'SMP' && wrongGapCount > 0
   const automaticRemedialEnabled = Boolean(remedial?.session && remedial.session.pendingItems > 0)
-  const returnHref =
-    result.accessContext === 'organization' || result.accessContext === 'event' || level !== 'SMP'
-      ? `${base}/riwayat`
-      : `${base}/tryout`
-  const returnLabel = returnHref.endsWith('/riwayat') ? 'Kembali ke Riwayat' : 'Kembali ke Tryout'
+  const returnTarget =
+    from === 'riwayat' ||
+    result.accessContext === 'organization' ||
+    result.accessContext === 'event' ||
+    level !== 'SMP'
+      ? {
+          href: `${base}/riwayat`,
+          label: 'Kembali ke Riwayat',
+          nextLabel: 'Buka riwayat belajar',
+        }
+      : result.practiceKind === 'drill'
+        ? {
+            href: `${base}/focus`,
+            label: 'Kembali ke Latihan Fokus',
+            nextLabel: 'Pilih latihan berikutnya',
+          }
+        : result.practiceKind === 'mini_tryout'
+          ? {
+              href: `${base}/mini-tryout`,
+              label: 'Kembali ke Mini Tryout',
+              nextLabel: 'Pilih mini tryout berikutnya',
+            }
+          : {
+              href: `${base}/tryout`,
+              label: 'Kembali ke Tryout',
+              nextLabel: 'Pilih tryout berikutnya',
+            }
+  const returnHref = returnTarget.href
+  const returnLabel = returnTarget.label
   const accuracyPercent =
     result.reviewItems.length > 0 ? Math.round((correctCount / result.reviewItems.length) * 100) : 0
 
@@ -208,10 +232,7 @@ export default async function TkaResultPage({
                 href={returnHref}
                 className="st-focus inline-flex items-center gap-2 rounded-xl border border-border-strong bg-white px-3.5 py-2 text-xs md:text-sm font-black text-slate-700 shadow-sm transition hover:bg-slate-50 hover:text-slate-900"
               >
-                <ArrowLeft size={16} />{' '}
-                {result.accessContext === 'organization' || result.accessContext === 'event'
-                  ? 'Kembali ke Riwayat'
-                  : returnLabel}
+                <ArrowLeft size={16} /> {returnLabel}
               </Link>
             </div>
             <span className="rounded-full bg-indigo-50 px-3.5 py-1.5 text-xs font-black text-indigo-700 ring-1 ring-indigo-200">
@@ -271,7 +292,7 @@ export default async function TkaResultPage({
           </section>
 
           {/* Metrics Grid */}
-          <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <MetricCard
               icon={<Target size={18} className="text-indigo-600" />}
               label="Soal Terjawab"
@@ -500,13 +521,13 @@ export default async function TkaResultPage({
                 href={returnHref}
                 className="st-focus inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 text-sm font-bold text-white shadow-sm transition hover:bg-indigo-700 active:scale-[0.98]"
               >
-                {level === 'SMP' ? (
+                {returnHref.endsWith('/riwayat') ? (
                   <>
-                    <ListChecks size={18} className="shrink-0" /> Pilih tryout berikutnya
+                    <ArrowLeft size={18} className="shrink-0" /> {returnTarget.nextLabel}
                   </>
                 ) : (
                   <>
-                    <ArrowLeft size={18} className="shrink-0" /> Buka riwayat belajar
+                    <ListChecks size={18} className="shrink-0" /> {returnTarget.nextLabel}
                   </>
                 )}
               </Link>

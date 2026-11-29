@@ -723,15 +723,15 @@ body {
 /* Hard shadow neo-brutalist berbasis token brand — GLOBAL (dipakai juga oleh admin
    yang berada di luar scope `.st-product`).
    sm = chip/badge, md = kartu & tombol standar, lg = hero/elemen prioritas. */
-.st-shadow-sm {
+@utility st-shadow-sm {
   box-shadow: 3px 3px 0 var(--brand-ink);
 }
 
-.st-shadow-md {
+@utility st-shadow-md {
   box-shadow: 5px 5px 0 var(--brand-ink);
 }
 
-.st-shadow-lg {
+@utility st-shadow-lg {
   box-shadow: 8px 8px 0 var(--brand-ink);
 }
 

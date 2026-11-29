@@ -257,9 +257,7 @@ export default function HistoryClient({ sessions }: HistoryClientProps) {
                     />
                   </div>
                   <Button asChild className="shrink-0">
-                    <Link
-                      href={`/cpns/dashboard/tryout/${session.id}/result?from=${session.isEvent ? 'event' : 'riwayat'}`}
-                    >
+                    <Link href={`/cpns/dashboard/tryout/${session.id}/result?from=riwayat`}>
                       Buka hasil <ArrowRight size={16} />
                     </Link>
                   </Button>

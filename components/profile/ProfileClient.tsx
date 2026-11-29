@@ -171,18 +171,25 @@ export default function ProfileClient({
             onClick={() => handleTabChange(tab.id)}
             aria-current={activeTab === tab.id ? 'page' : undefined}
             className={cn(
-              'inline-flex min-h-11 min-w-0 flex-col items-center justify-center gap-1.5 px-2 py-2.5 text-center text-xs font-bold leading-snug transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 sm:flex-row sm:gap-2 sm:px-4 [&>svg]:shrink-0',
+              'st-focus inline-flex min-h-11 min-w-0 flex-col items-center justify-center gap-1.5 px-2 py-2.5 text-center text-xs font-bold leading-snug transition sm:flex-row sm:gap-2 sm:px-4 [&>svg]:shrink-0',
               isTka
                 ? activeTab === tab.id
                   ? 'rounded-xl border border-primary bg-indigo-50 text-indigo-700 shadow-2xs'
-                  : 'rounded-xl bg-white text-slate-600 hover:bg-slate-50 border border-border-strong shadow-2xs'
+                  : 'rounded-xl border border-border-strong bg-white text-slate-600 shadow-2xs hover:bg-slate-50'
                 : activeTab === tab.id
-                  ? 'border-2 border-[var(--st-ink)] bg-[var(--st-yellow)] st-shadow-sm font-black text-sm'
-                  : 'border-2 border-[var(--st-ink)] bg-white text-gray-600 hover:bg-blue-50 font-black text-sm',
+                  ? 'rounded-xl border border-primary bg-primary-muted text-sm font-semibold text-primary'
+                  : 'rounded-xl border border-border-strong bg-white text-sm font-semibold text-slate-600 hover:bg-muted/60',
             )}
           >
             {tab.icon}
-            <span>{tab.label}</span>
+            {tab.id === 'history' ? (
+              <>
+                <span className="sm:hidden">Transaksi</span>
+                <span className="hidden sm:inline">{tab.label}</span>
+              </>
+            ) : (
+              <span>{tab.label}</span>
+            )}
           </button>
         ))}
       </nav>

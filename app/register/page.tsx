@@ -42,9 +42,9 @@ export default async function RegisterPage({
         <div className="grid flex-1 items-center gap-10 py-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
           <section className="hidden lg:block">
             <div className="st-kicker">Mulai dari satu akun</div>
-            <h1 className="st-heading-display mt-5 text-6xl">
+            <p className="st-heading-display mt-5 text-6xl">
               Buat akun, pilih jalur, lalu mulai belajar.
-            </h1>
+            </p>
             <p className="st-muted mt-5 max-w-xl text-lg font-semibold leading-relaxed">
               Akun SiapTempur menyimpan sesi, hasil, token, dan perkembangan belajar untuk produk
               yang tersedia. Kamu tidak perlu membuat akun terpisah untuk CPNS dan TKA.

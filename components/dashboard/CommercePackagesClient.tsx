@@ -89,7 +89,7 @@ export default function CommercePackagesClient({
       const returnPath =
         program === 'TKA'
           ? `${pathname.replace(/\/beli-token$/, '/profile')}?tab=history`
-          : '/cpns/dashboard/profile'
+          : '/cpns/dashboard/profile?tab=history'
       const transaction = await createPackageTransaction(productCode, returnPath)
       if (!transaction.success) {
         toast.error('Pembayaran belum bisa dimulai', {
@@ -248,7 +248,7 @@ export default function CommercePackagesClient({
               href={
                 program === 'TKA'
                   ? `/tka/${effectiveLevel.toLowerCase()}/profile?tab=history`
-                  : '/cpns/dashboard/profile'
+                  : '/cpns/dashboard/profile?tab=history'
               }
               className="text-sm font-medium text-primary underline-offset-4 hover:underline"
             >

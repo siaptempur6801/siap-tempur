@@ -210,10 +210,10 @@ export default async function TkaDiagnosticPage({
               profilmu.
             </span>
             <Link
-              href={base}
+              href={`${base}#aktivasi-jalur`}
               className="st-focus inline-flex min-h-9 shrink-0 items-center font-bold underline text-amber-950 hover:text-indigo-700"
             >
-              Aktifkan jalur
+              Aktifkan di Ringkasan
             </Link>
           </section>
         )}

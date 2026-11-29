@@ -15,6 +15,12 @@ import Link from 'next/link'
  * lalu memperbarui hash URL tanpa lompatan. Klik dengan modifier (tab baru, dsb.) dibiarkan
  * berperilaku bawaan, dan tautan non-anchor tetap memakai `next/link` seperti biasa.
  */
+function closeAncestorDetails(element: EventTarget | null) {
+  if (element instanceof Element) {
+    element.closest('details')?.removeAttribute('open')
+  }
+}
+
 export default function InPageLink({
   href,
   children,
@@ -24,8 +30,14 @@ export default function InPageLink({
   const targetId = href.startsWith('#') && href.length > 1 ? href.slice(1) : null
 
   if (!targetId) {
+    const handleLinkClick = (event: MouseEvent<HTMLAnchorElement>) => {
+      onClick?.(event)
+      if (event.defaultPrevented) return
+      closeAncestorDetails(event.currentTarget)
+    }
+
     return (
-      <Link href={href} onClick={onClick as never} {...rest}>
+      <Link href={href} onClick={handleLinkClick} {...rest}>
         {children}
       </Link>
     )
@@ -37,6 +49,7 @@ export default function InPageLink({
     // Biarkan browser menangani klik dengan modifier (buka tab baru, salin tautan, dsb.).
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
 
+    closeAncestorDetails(event.currentTarget)
     const target = document.getElementById(targetId)
     if (!target) return
 

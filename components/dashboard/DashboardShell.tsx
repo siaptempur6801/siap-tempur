@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
 import {
+  BarChart3,
   LayoutDashboard,
   CalendarDays,
   Clock3,
@@ -79,10 +80,7 @@ export default function DashboardShell({
     >
       <aside className="relative z-20 hidden w-[15.75rem] min-h-0 flex-col border-r border-border bg-brand-paper md:flex">
         <div className="shrink-0 border-b border-border px-5 pb-4 pt-5">
-          <Link
-            href="/cpns"
-            className="st-focus inline-flex items-center focus-visible:outline-none"
-          >
+          <Link href="/cpns" className="st-focus inline-flex items-center">
             <span className="font-script text-[1.65rem] font-black leading-tight text-slate-950">
               Siap
               <span className="text-blue-600 underline decoration-wavy decoration-2 underline-offset-2">
@@ -154,6 +152,12 @@ export default function DashboardShell({
               icon={<Clock3 size={17} />}
               label="Hasil"
             />
+            <NavItem
+              variant="soft"
+              href="/cpns/dashboard/ranking"
+              icon={<BarChart3 size={17} />}
+              label="Ranking Nasional"
+            />
           </div>
 
           <div className="my-3.5 border-t border-border" />
@@ -219,7 +223,7 @@ export default function DashboardShell({
 
       <main className="relative flex-1 overflow-y-auto pb-24 md:pb-0">
         <div className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-brand-paper/95 px-4 backdrop-blur-xl md:hidden">
-          <Link href="/cpns" className="st-focus font-display text-xl font-black text-slate-950">
+          <Link href="/cpns" className="st-focus font-script text-xl font-black text-slate-950">
             Siap
             <span className="text-blue-600 underline decoration-wavy decoration-2 underline-offset-2">
               Tempur
@@ -254,7 +258,7 @@ export default function DashboardShell({
         className="fixed bottom-0 left-0 right-0 z-40 border-t border-border bg-brand-paper/98 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
         aria-label="Navigasi utama"
       >
-        <div className="grid grid-cols-6 gap-1 px-1.5 py-1.5">
+        <div className="grid grid-cols-5 gap-1 px-1.5 py-1.5">
           <MobileNavItem
             variant="soft"
             href="/cpns/dashboard"
@@ -276,12 +280,6 @@ export default function DashboardShell({
             href="/cpns/dashboard/tryout"
             icon={<Target size={20} />}
             label="Tryout"
-          />
-          <MobileNavItem
-            variant="soft"
-            href="/cpns/dashboard/assignments"
-            icon={<Building2 size={20} />}
-            label="Instansi"
           />
           <MobileNavItem
             variant="soft"

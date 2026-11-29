@@ -208,7 +208,7 @@ export default async function TkaLevelPage({
   const hasRunningSession = Boolean(activeTrack && (activeAttempt || diagnosticInProgress))
   const recommendation = !activeTrack
     ? {
-        href: path,
+        href: '#aktivasi-jalur',
         title: `Aktifkan Jalur TKA ${level} terlebih dahulu`,
         description:
           level === 'SMP'
@@ -322,7 +322,10 @@ export default async function TkaLevelPage({
 
         {/* Form Aktivasi Jalur (jika belum aktif) */}
         {!activeTrack && (
-          <section className="rounded-2xl border border-amber-200/80 bg-amber-50/60 p-4 shadow-xs md:p-5">
+          <section
+            id="aktivasi-jalur"
+            className="scroll-mt-24 rounded-2xl border border-amber-200/80 bg-amber-50/60 p-4 shadow-xs md:p-5"
+          >
             <div className="max-w-2xl">
               <div className="st-kicker bg-white">
                 <Sparkles size={13} /> Aktivasi Jalur
@@ -376,54 +379,93 @@ export default async function TkaLevelPage({
         )}
 
         <section aria-labelledby="tka-practice-options" className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 id="tka-practice-options" className="text-lg font-bold text-foreground">
-              Mau latihan apa hari ini?
-            </h2>
-            <span className="text-sm text-muted-foreground">Pilih sesuai tujuan belajarmu</span>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-3 md:grid-cols-1 lg:grid-cols-3">
-            {[
-              {
-                href: `${path}/focus`,
-                title: 'Latihan Fokus',
-                description: 'Perkuat satu materi dan pelajari pembahasannya.',
-                icon: Dumbbell,
-              },
-              {
-                href: `${path}/mini-tryout`,
-                title: 'Mini Tryout',
-                description: 'Ukur kemampuan per mata pelajaran.',
-                icon: Timer,
-              },
-              {
-                href: `${path}/tryout`,
-                title: 'Tryout',
-                description: 'Latihan ujian lengkap dengan batas waktu.',
-                icon: ListChecks,
-              },
-            ].map((mode) => (
-              <Link
-                key={mode.href}
-                href={mode.href}
-                className="st-focus group flex items-center gap-4 rounded-xl border border-border-strong bg-card p-4 transition-colors hover:border-primary hover:bg-primary-muted sm:flex-col sm:items-start sm:p-5 md:flex-row md:items-center lg:flex-col lg:items-start"
-              >
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary-muted text-primary">
-                  <mode.icon size={21} aria-hidden="true" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <h3 className="text-base font-bold text-foreground">{mode.title}</h3>
-                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                    {mode.description}
+          {level === 'SMP' ? (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 id="tka-practice-options" className="text-lg font-bold text-foreground">
+                  Mau latihan apa hari ini?
+                </h2>
+                <span className="text-sm text-muted-foreground">Pilih sesuai tujuan belajarmu</span>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-3 md:grid-cols-1 lg:grid-cols-3">
+                {[
+                  {
+                    href: `${path}/focus`,
+                    title: 'Latihan Fokus',
+                    description: 'Perkuat satu materi dan pelajari pembahasannya.',
+                    icon: Dumbbell,
+                  },
+                  {
+                    href: `${path}/mini-tryout`,
+                    title: 'Mini Tryout',
+                    description: 'Ukur kemampuan per mata pelajaran.',
+                    icon: Timer,
+                  },
+                  {
+                    href: `${path}/tryout`,
+                    title: 'Tryout',
+                    description: 'Latihan ujian lengkap dengan batas waktu.',
+                    icon: ListChecks,
+                  },
+                ].map((mode) => (
+                  <Link
+                    key={mode.href}
+                    href={mode.href}
+                    className="st-focus group flex items-center gap-4 rounded-xl border border-border-strong bg-card p-4 transition-colors hover:border-primary hover:bg-primary-muted sm:flex-col sm:items-start sm:p-5 md:flex-row md:items-center lg:flex-col lg:items-start"
+                  >
+                    <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary-muted text-primary">
+                      <mode.icon size={21} aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <h3 className="text-base font-bold text-foreground">{mode.title}</h3>
+                      <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                        {mode.description}
+                      </p>
+                    </div>
+                    <span className="text-primary sm:inline-flex sm:items-center sm:gap-2 sm:text-sm sm:font-semibold">
+                      <span className="hidden sm:inline">Pilih latihan</span>
+                      <ArrowRight size={17} aria-hidden="true" />
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            </>
+          ) : (
+            <div className="rounded-2xl border border-border-strong bg-card p-5 shadow-xs sm:p-6">
+              <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                <div>
+                  <h2 id="tka-practice-options" className="text-lg font-bold text-foreground">
+                    Konten latihan TKA {level} sedang disiapkan
+                  </h2>
+                  <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+                    Modul latihan fokus, mini tryout, dan full tryout saat ini tersedia penuh di
+                    jalur TKA SMP. Kamu tetap dapat melihat riwayat yang tersimpan di akunmu atau
+                    mencoba modul TKA SMP dan CPNS.
                   </p>
                 </div>
-                <span className="text-primary sm:inline-flex sm:items-center sm:gap-2 sm:text-sm sm:font-semibold">
-                  <span className="hidden sm:inline">Pilih latihan</span>
-                  <ArrowRight size={17} aria-hidden="true" />
-                </span>
-              </Link>
-            ))}
-          </div>
+                <div className="flex flex-wrap gap-2">
+                  <TkaSurfaceLink
+                    href="/tka/smp"
+                    className="st-focus inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:bg-primary-hover"
+                  >
+                    Coba TKA SMP <ArrowRight size={15} />
+                  </TkaSurfaceLink>
+                  <Link
+                    href={`${path}/riwayat`}
+                    className="st-focus inline-flex min-h-11 items-center rounded-xl border border-border-strong bg-white px-4 py-2 text-sm font-semibold text-foreground hover:bg-muted"
+                  >
+                    Lihat Riwayat
+                  </Link>
+                  <Link
+                    href="/cpns/dashboard"
+                    className="st-focus inline-flex min-h-11 items-center rounded-xl border border-border px-4 py-2 text-sm font-semibold text-muted-foreground hover:bg-muted hover:text-foreground"
+                  >
+                    Buka CPNS
+                  </Link>
+                </div>
+              </div>
+            </div>
+          )}
         </section>
 
         {!hasRunningSession && (
@@ -628,7 +670,7 @@ function TkaComingSoonPage({ level }: { level: TkaLevel }) {
                     Pilot Aktif SiapTempur
                   </div>
                   <h2 className="text-base font-black tracking-tight text-slate-950">
-                    Coba ekosistem TKA sekarang melalui jalur TKA {level}
+                    Coba ekosistem TKA sekarang melalui jalur TKA SMP
                   </h2>
                   <p className="text-xs text-slate-600">
                     Kenali kemampuanmu lewat Tes Diagnostik, lalu pilih Latihan Fokus, Mini Tryout,
@@ -636,10 +678,10 @@ function TkaComingSoonPage({ level }: { level: TkaLevel }) {
                   </p>
                 </div>
                 <TkaSurfaceLink
-                  href={tkaLevelPath(level)}
+                  href="/tka/smp"
                   className="st-focus inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-blue-700 active:scale-[0.98]"
                 >
-                  <span>Buka TKA {level}</span>
+                  <span>Buka TKA SMP</span>
                   <ArrowRight size={15} />
                 </TkaSurfaceLink>
               </div>
@@ -738,12 +780,20 @@ function TkaAssessmentUnavailablePage({ level }: { level: TkaLevel }) {
         <p className="mt-3 text-xs font-semibold leading-5 text-slate-500">
           Assessment ini akan tersedia kembali setelah persiapan kontennya selesai.
         </p>
-        <Link
-          href="/tka"
-          className="mt-6 inline-flex min-h-11 items-center rounded-xl bg-slate-950 px-5 text-sm font-bold text-white"
-        >
-          Kembali ke pilihan jenjang
-        </Link>
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <Link
+            href="/onboarding/tka"
+            className="st-focus inline-flex min-h-11 items-center rounded-xl bg-slate-950 px-5 text-sm font-bold text-white"
+          >
+            Pilih jenjang lain
+          </Link>
+          <TkaSurfaceLink
+            href="/tka/smp"
+            className="st-focus inline-flex min-h-11 items-center rounded-xl border border-border-strong bg-white px-5 text-sm font-bold text-slate-900 hover:bg-slate-50"
+          >
+            Buka TKA SMP
+          </TkaSurfaceLink>
+        </div>
       </section>
     </main>
   )

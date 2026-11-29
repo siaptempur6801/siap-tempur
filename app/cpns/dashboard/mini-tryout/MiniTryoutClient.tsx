@@ -230,7 +230,7 @@ export default function MiniTryoutClient({ activeSessionsByType, quota }: MiniTr
           </PageAnimateItem>
         )}
 
-        {!hasToken && totalActiveSessions === 0 && (
+        {!hasToken && (
           <PageAnimateItem>
             <div
               className="flex flex-col gap-3 rounded-xl border border-warning-border bg-warning-muted p-4 sm:flex-row sm:items-center sm:justify-between"
@@ -292,19 +292,19 @@ export default function MiniTryoutClient({ activeSessionsByType, quota }: MiniTr
                   </div>
 
                   <div className="mt-5 grid grid-cols-3 gap-2">
-                    <div className="border border-slate-200 bg-slate-50 p-3">
+                    <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
                       <p className="text-xs font-medium text-muted-foreground">Soal</p>
                       <p className="mt-1 text-lg font-semibold text-foreground">
                         {product.questionCount}
                       </p>
                     </div>
-                    <div className="border border-slate-200 bg-slate-50 p-3">
+                    <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
                       <p className="text-xs font-medium text-muted-foreground">Ambang</p>
                       <p className="mt-1 text-lg font-semibold text-foreground">
                         {product.passingGrade}
                       </p>
                     </div>
-                    <div className="border border-slate-200 bg-slate-50 p-3">
+                    <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
                       <p className="text-xs font-medium text-muted-foreground">Maks</p>
                       <p className="mt-1 text-lg font-semibold text-foreground">
                         {product.maxScore}
@@ -338,23 +338,34 @@ export default function MiniTryoutClient({ activeSessionsByType, quota }: MiniTr
                     <p className="mb-3 text-xs font-medium text-muted-foreground">
                       {product.tokenCost} token untuk sesi baru
                     </p>
-                    <Button
-                      type="button"
-                      onClick={() => handleStartMiniTryout(product.type)}
-                      disabled={Boolean(loadingType) || (!activeSession && !hasToken)}
-                      className="w-full"
-                    >
-                      {isLoading ? (
-                        <LoadingSpinner label={`Menyiapkan mini tryout ${product.type}`} />
-                      ) : (
-                        <ArrowRight className="h-5 w-5" />
-                      )}
-                      {isLoading
-                        ? 'Menyiapkan...'
-                        : activeSession
-                          ? `Lanjutkan ${product.type}`
-                          : `Mulai ${product.type}`}
-                    </Button>
+                    {!activeSession && !hasToken ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => router.push('/cpns/dashboard/beli-paket')}
+                        className="w-full"
+                      >
+                        <Ticket className="h-4 w-4" /> Beli Token
+                      </Button>
+                    ) : (
+                      <Button
+                        type="button"
+                        onClick={() => handleStartMiniTryout(product.type)}
+                        disabled={Boolean(loadingType)}
+                        className="w-full"
+                      >
+                        {isLoading ? (
+                          <LoadingSpinner label={`Menyiapkan mini tryout ${product.type}`} />
+                        ) : (
+                          <ArrowRight className="h-5 w-5" />
+                        )}
+                        {isLoading
+                          ? 'Menyiapkan...'
+                          : activeSession
+                            ? `Lanjutkan ${product.type}`
+                            : `Mulai ${product.type}`}
+                      </Button>
+                    )}
                   </div>
                 </article>
               </PageAnimateItem>

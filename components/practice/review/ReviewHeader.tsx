@@ -38,7 +38,7 @@ export default function ReviewHeader({
       </div>
 
       <div className="flex items-center gap-2">
-        <div className="flex min-h-10 items-center gap-2 border border-slate-200 bg-white px-3 py-2 text-sm font-black">
+        <div className="flex min-h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-black">
           {type === 'TKP' ? (
             <span
               className={cn(

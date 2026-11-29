@@ -138,7 +138,7 @@ function StatusTimeline({ step }: { step: number }) {
               </div>
               <span
                 className={cn(
-                  'mt-1 text-[9px] font-semibold uppercase tracking-wider',
+                  'mt-1 text-[10px] font-semibold uppercase tracking-wider',
                   isActive ? 'text-gray-900' : 'text-gray-600',
                 )}
               >
@@ -147,7 +147,10 @@ function StatusTimeline({ step }: { step: number }) {
             </div>
             {i < STEPS.length - 1 && (
               <div
-                className={cn('h-0.5 w-8 -mt-3 mx-0.5', isDone ? 'bg-green-400' : 'bg-gray-200')}
+                className={cn(
+                  '-mt-3 mx-0.5 h-0.5 w-5 sm:w-8',
+                  isDone ? 'bg-green-400' : 'bg-gray-200',
+                )}
               />
             )}
           </div>
@@ -228,14 +231,21 @@ function EventCard({
     <article
       data-event-live={isLive || undefined}
       className={cn(
-        'relative overflow-hidden rounded-2xl border border-border-strong bg-card shadow-xs',
+        'relative overflow-x-clip rounded-2xl border border-border-strong bg-card shadow-xs',
         isLive && 'border-danger-border',
       )}
     >
-      <div className="grid gap-5 p-4 sm:p-5 lg:grid-cols-[minmax(230px,320px)_1fr_220px] lg:items-start">
+      <div
+        className={cn(
+          'grid gap-5 p-4 sm:p-5 lg:items-start',
+          event.flyer_image_url
+            ? 'lg:grid-cols-[minmax(230px,320px)_1fr_220px]'
+            : 'lg:grid-cols-[1fr_240px]',
+        )}
+      >
         {/* --- Poster --- */}
-        <div className="w-full max-w-[360px] justify-self-center lg:max-w-none lg:justify-self-stretch">
-          {event.flyer_image_url && (
+        {event.flyer_image_url && (
+          <div className="w-full max-w-[360px] justify-self-center lg:max-w-none lg:justify-self-stretch">
             <div className="relative aspect-[4/5] overflow-hidden rounded-xl border border-border bg-muted">
               <Image
                 src={event.flyer_image_url}
@@ -246,8 +256,8 @@ function EventCard({
                 priority={isPriorityImage}
               />
             </div>
-          )}
-        </div>
+          </div>
+        )}
 
         {/* --- Main Info --- */}
         <div className="space-y-4">

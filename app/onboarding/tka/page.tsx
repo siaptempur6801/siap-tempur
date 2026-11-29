@@ -1,10 +1,12 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { ArrowLeft, Layers3 } from 'lucide-react'
 import TkaLevelChooser from '@/components/onboarding/TkaLevelChooser'
 import { MascotBubble } from '@/components/brand/playful'
 import { createV2Client } from '@/lib/utils/supabase/server'
+import { parseTkaLevel } from '@/src/tka/context'
 
 export const metadata: Metadata = {
   title: 'Pilih Jenjang TKA',
@@ -28,6 +30,9 @@ export default async function OnboardingTkaPage() {
     data: { user },
   } = await supabase.auth.getUser()
   if (!user) redirect(`/login?returnTo=${encodeURIComponent('/onboarding/tka')}`)
+
+  const cookieStore = await cookies()
+  const activeLevel = parseTkaLevel(cookieStore.get('tka-level')?.value)
 
   return (
     <main className="st-product relative min-h-screen overflow-hidden bg-[var(--st-paper)] px-4 py-6 font-body text-[var(--st-ink)] md:px-8 md:py-8">
@@ -78,7 +83,7 @@ export default async function OnboardingTkaPage() {
           </div>
 
           <div className="mt-8">
-            <TkaLevelChooser />
+            <TkaLevelChooser activeLevel={activeLevel} />
           </div>
 
           <MascotBubble

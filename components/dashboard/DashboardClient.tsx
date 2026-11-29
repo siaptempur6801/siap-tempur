@@ -72,6 +72,7 @@ interface DashboardData {
   activeSession: {
     mode: 'practice' | 'tryout'
     kind: 'full-tryout' | 'mini-tryout' | 'drilling-materi' | 'event'
+    sessionId?: string
   } | null
 }
 
@@ -103,25 +104,28 @@ function getWeakestSection(progress: DashboardData['progress']) {
 
 function getActiveSessionAction(activeSession: DashboardData['activeSession']) {
   if (!activeSession) return null
+  const directSessionHref = activeSession.sessionId
+    ? `/cpns/dashboard/tryout/${activeSession.sessionId}`
+    : null
 
   const actions = {
     'full-tryout': {
-      href: '/cpns/dashboard/tryout',
+      href: directSessionHref ?? '/cpns/dashboard/tryout',
       title: 'Lanjutkan tryout',
       description: 'Sesi tryout kamu masih berjalan. Selesaikan dulu sebelum memulai latihan lain.',
     },
     'mini-tryout': {
-      href: '/cpns/dashboard/mini-tryout',
+      href: directSessionHref ?? '/cpns/dashboard/mini-tryout',
       title: 'Lanjutkan mini tryout',
       description: 'Mini tryout kamu belum selesai. Lanjutkan dari sesi yang sedang berjalan.',
     },
     'drilling-materi': {
-      href: '/cpns/dashboard/drilling-materi',
+      href: directSessionHref ?? '/cpns/dashboard/drilling-materi',
       title: 'Lanjutkan latihan fokus',
       description: 'Sesi latihan fokus kamu masih aktif. Lanjutkan dari bagian terakhir.',
     },
     event: {
-      href: '/cpns/dashboard/event',
+      href: directSessionHref ?? '/cpns/dashboard/event',
       title: 'Lanjutkan event',
       description: 'Kamu masih memiliki sesi event yang sedang berjalan.',
     },
@@ -247,7 +251,7 @@ export default function DashboardClient({ data, greeting }: Props) {
 
       <section className="st-card-md overflow-hidden" aria-labelledby="gamification-title">
         <div className="grid lg:grid-cols-[0.72fr_1.28fr]">
-          <div className="border-b border-border bg-muted/40 p-6 md:border-b-0 md:border-r md:p-7">
+          <div className="border-b border-border bg-muted/40 p-6 lg:border-b-0 lg:border-r md:p-7">
             <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
               <Trophy size={17} aria-hidden="true" /> Level belajar
             </div>
@@ -457,25 +461,28 @@ export default function DashboardClient({ data, greeting }: Props) {
       </section>
 
       <section className="st-card-md overflow-hidden" aria-label="Ringkasan akun">
-        <div className="grid divide-y divide-border sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-px bg-border sm:grid-cols-2 lg:grid-cols-4">
           <SummaryItem
+            href="/cpns/dashboard/riwayat"
             icon={<Clock3 size={18} />}
             value={String(data.stats.totalSessions)}
             label="sesi selesai"
           />
           <SummaryItem
+            href="/cpns/dashboard/ranking"
             icon={<BarChart3 size={18} />}
             value={data.stats.rank ? `#${data.stats.rank}` : '-'}
             label="peringkat saat ini"
           />
           <SummaryItem
+            href={data.bestExam ? `/cpns/dashboard/tryout/${data.bestExam.id}/result` : undefined}
             icon={<Target size={18} />}
             value={bestScore === null ? '-' : String(bestScore)}
             label="skor terbaik"
           />
           <Link
             href="/cpns/dashboard/event"
-            className="st-focus group p-4 transition-colors hover:bg-muted/60"
+            className="st-focus group bg-white p-4 transition-colors hover:bg-muted/60"
           >
             <div className="flex size-9 items-center justify-center rounded-lg border border-border bg-muted text-muted-foreground">
               <CalendarDays size={17} aria-hidden="true" />
@@ -537,16 +544,18 @@ function LearningPathCard({
 }
 
 function SummaryItem({
+  href,
   icon,
   value,
   label,
 }: {
+  href?: string
   icon: React.ReactNode
   value: string
   label: string
 }) {
-  return (
-    <div className="p-4">
+  const content = (
+    <>
       <div className="flex size-9 items-center justify-center rounded-lg border border-border bg-muted text-muted-foreground">
         {icon}
       </div>
@@ -554,6 +563,16 @@ function SummaryItem({
         {value}
       </p>
       <p className="mt-0.5 text-xs text-muted-foreground">{label}</p>
-    </div>
+    </>
   )
+
+  if (href) {
+    return (
+      <Link href={href} className="st-focus block bg-white p-4 transition-colors hover:bg-muted/60">
+        {content}
+      </Link>
+    )
+  }
+
+  return <div className="bg-white p-4">{content}</div>
 }

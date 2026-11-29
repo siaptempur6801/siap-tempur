@@ -226,7 +226,7 @@ export function HistoryTab({
                   className={
                     isTka
                       ? 'rounded-xl border border-border-strong bg-white p-4 shadow-2xs transition hover:border-primary'
-                      : 'border-2 border-[var(--st-ink)] bg-white p-4'
+                      : 'rounded-xl border border-border-strong bg-white p-4'
                   }
                 >
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -235,7 +235,7 @@ export function HistoryTab({
                         className={
                           isTka
                             ? 'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200/60 shadow-2xs'
-                            : 'flex h-11 w-11 shrink-0 items-center justify-center border-2 border-[var(--st-ink)] bg-blue-50'
+                            : 'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-blue-50 text-primary'
                         }
                       >
                         <Coins size={20} />

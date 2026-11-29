@@ -175,7 +175,7 @@ export default function TkaDashboardShell({
             <TkaSurfaceLink
               href="/tka?landing=1"
               aria-label="Buka halaman TKA"
-              className="inline-flex items-center focus-visible:outline-none"
+              className="st-focus inline-flex items-center"
             >
               <span className="font-script text-2xl font-black leading-tight text-slate-950">
                 Siap
@@ -271,10 +271,11 @@ export default function TkaDashboardShell({
                   href={`${basePath}/beli-token`}
                   aria-label={`Saldo TKA ${tokenBalance} token. Beli Token TKA`}
                   aria-current={pathname === `${basePath}/beli-token` ? 'page' : undefined}
-                  className="st-focus inline-flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 rounded-lg bg-primary-muted px-2 text-primary hover:bg-primary hover:text-primary-foreground"
+                  className="st-focus inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg bg-primary-muted px-2.5 text-xs font-semibold text-primary hover:bg-primary hover:text-primary-foreground"
                 >
-                  <Ticket size={16} aria-hidden="true" />
-                  <span className="text-xs font-semibold tabular-nums">{tokenBalance} token</span>
+                  <Ticket size={14} aria-hidden="true" />
+                  <span className="tabular-nums">{tokenBalance}</span>
+                  <span className="hidden min-[360px]:inline">token</span>
                 </Link>
               )}
               <button

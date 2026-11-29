@@ -24,6 +24,24 @@ export default function ResultReviewClient({ answers }: Props) {
     return () => mediaQuery.removeEventListener('change', syncDesktopNav)
   }, [])
 
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement)
+        return
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault()
+        setCurrentIndex((previous) => Math.max(0, previous - 1))
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault()
+        setCurrentIndex((previous) => Math.min(answers.length - 1, previous + 1))
+      } else if (event.key === 'Escape') {
+        setShowNav(false)
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [answers.length])
+
   const sortedAnswers = useMemo(() => answers, [answers])
   const currentAnswer = sortedAnswers[currentIndex]
 
@@ -63,7 +81,7 @@ export default function ResultReviewClient({ answers }: Props) {
 
   return (
     <div className="flex flex-col gap-4 font-body lg:min-h-[680px] lg:flex-row">
-      <div className="flex min-h-[520px] min-w-0 flex-1 flex-col overflow-hidden border-2 border-slate-900 bg-white lg:min-h-[680px]">
+      <div className="flex min-h-[520px] min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-border-strong bg-white lg:min-h-[680px]">
         <ReviewHeader
           currentIndex={currentIndex}
           question={question}

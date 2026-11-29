@@ -93,41 +93,31 @@ export default function SeoNavbarClient({
   const pathname = usePathname()
   const currentPath = pathname || '/'
   const items = customNavItems && customNavItems.length > 0 ? customNavItems : navItems
-  // Tujuan untuk pengguna yang sudah login mengikuti program halaman ini:
-  // `/tka` akan mengarahkan ke jenjang TKA aktif, sehingga tidak dilempar ke dashboard CPNS.
-  const authedHref = programLabel === 'TKA' ? '/tka' : '/cpns/dashboard'
+  // Tujuan untuk pengguna yang sudah login mengikuti konteks halaman saat ini:
+  // `/tka` mengarahkan ke jenjang aktif, CPNS ke `/cpns/dashboard`, dan halaman
+  // umum ke `/onboarding` agar pengguna memilih ruang belajar yang sesuai.
+  const authedTarget =
+    programLabel === 'TKA'
+      ? { href: '/tka', label: 'Dashboard' }
+      : programLabel === 'CPNS'
+        ? { href: '/cpns/dashboard', label: 'Dashboard CPNS' }
+        : { href: '/onboarding', label: 'Pilih Program' }
   const authHref = isAuthenticated
-    ? authedHref
+    ? authedTarget.href
     : `/login?returnTo=${encodeURIComponent(currentPath)}`
-  const authLabel = isAuthenticated ? 'Dashboard' : 'Masuk'
+  const authLabel = isAuthenticated ? authedTarget.label : 'Masuk'
   const primaryHref = isAuthenticated
-    ? authedHref
+    ? authedTarget.href
     : `/register?returnTo=${encodeURIComponent(currentPath)}`
-  const primaryLabel = isAuthenticated ? 'Lanjut belajar' : 'Mulai belajar gratis'
+  const primaryLabel = isAuthenticated ? authedTarget.label : 'Mulai belajar gratis'
 
-  /**
-   * Pada landing TKA, pengguna yang sudah login cukup melihat SATU tombol:
-   * "Dashboard".
-   *
-   * Alasannya bukan sekadar merapikan: untuk TKA, `authHref` dan `primaryHref`
-   * menunjuk ke tujuan yang PERSIS SAMA (`/tka`, yang lalu mengalihkan ke jenjang
-   * aktif). Dua tombol berbeda label dengan tujuan identik membuat pengguna
-   * menebak-nebak apakah keduanya memang berbeda.
-   *
-   * Dibatasi pada TKA sesuai permintaan; landing CPNS tidak diubah.
-   */
-  const showPrimaryCta = !(isAuthenticated && programLabel === 'TKA')
+  // Saat sudah login, tampilkan satu CTA utama agar tidak ada dua tombol menuju rute sama.
+  const showPrimaryCta = !isAuthenticated
+  const authAsPrimary = isAuthenticated
 
-  /**
-   * Ketika tombol utama disembunyikan, tombol "Dashboard" MENGAMBIL ALIH gayanya.
-   *
-   * Menyembunyikan tombol biru tanpa memindahkan gayanya akan meninggalkan
-   * halaman tanpa CTA yang menonjol: yang tersisa hanya tautan teks abu-abu,
-   * padahal justru "Dashboard" satu-satunya jalan masuk di halaman ini. Kelasnya
-   * disalin persis dari tombol utama supaya tingginya, paddingnya, dan warnanya
-   * identik — bukan disusun ulang dari nol.
-   */
-  const authAsPrimary = !showPrimaryCta
+  const itemHrefs = new Set(items.map((item) => item.href))
+  const visibleProgramItems =
+    programLabel === 'TKA' ? [] : programItems.filter((item) => !itemHrefs.has(item.href))
 
   // Penanda section aktif hanya berlaku untuk tautan anchor (`#...`) di halaman ini.
   const sectionItems: SectionNavItem[] = useMemo(
@@ -223,7 +213,7 @@ export default function SeoNavbarClient({
             >
               <Menu size={20} />
             </summary>
-            <div className="absolute right-0 top-full mt-3 w-[min(21rem,calc(100vw-2rem))] rounded-2xl border-2 border-[var(--st-ink)] bg-white p-3 st-shadow-md">
+            <div className="absolute right-0 top-full mt-3 max-h-[calc(100dvh-6rem)] w-[min(21rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border-2 border-[var(--st-ink)] bg-white p-3 st-shadow-md">
               <nav className="grid gap-1 text-sm font-black" aria-label="Navigasi mobile">
                 {items.map((item) => {
                   const targetId = sectionIdFromHref(item.href)
@@ -244,17 +234,19 @@ export default function SeoNavbarClient({
                   )
                 })}
               </nav>
-              <div className="mt-2 grid gap-1 border-t border-gray-200 pt-3 text-sm font-black">
-                {programItems.map((item) => (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className="st-focus rounded-xl px-3 py-3 text-gray-700 hover:bg-amber-50 hover:text-blue-700"
-                  >
-                    {item.label}
-                  </Link>
-                ))}
-              </div>
+              {visibleProgramItems.length > 0 && (
+                <div className="mt-2 grid gap-1 border-t border-gray-200 pt-3 text-sm font-black">
+                  {visibleProgramItems.map((item) => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className="st-focus rounded-xl px-3 py-3 text-gray-700 hover:bg-amber-50 hover:text-blue-700"
+                    >
+                      {item.label}
+                    </Link>
+                  ))}
+                </div>
+              )}
               <div className="mt-2 grid gap-2 border-t border-gray-200 pt-3 sm:hidden">
                 <Link
                   href={authHref}

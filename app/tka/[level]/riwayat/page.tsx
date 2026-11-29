@@ -112,7 +112,9 @@ function resultHref(base: string, attempt: AttemptRow, exam: ExamRow, typeCode: 
     return completed
       ? `${base}/diagnostic/${attempt.id}/result`
       : `${base}/diagnostic/${attempt.id}`
-  return completed ? `${base}/tryout/${attempt.id}/result` : `${base}/tryout/${attempt.id}`
+  return completed
+    ? `${base}/tryout/${attempt.id}/result?from=riwayat`
+    : `${base}/tryout/${attempt.id}`
 }
 
 export default async function TkaHistoryPage({ params }: { params: Promise<{ level: string }> }) {
@@ -263,15 +265,11 @@ export default async function TkaHistoryPage({ params }: { params: Promise<{ lev
               {history.map(({ attempt, exam, type }) => {
                 const status = statusView(attempt.status)
                 const mode = modeView(exam, type.code, type.name)
-                const completed = ['completed', 'submitted'].includes(
-                  String(attempt.status ?? '').toLowerCase(),
-                )
-                return (
-                  <Link
-                    key={attempt.id}
-                    href={resultHref(base, attempt, exam, type.code)}
-                    className="st-focus group flex flex-col justify-between gap-4 rounded-2xl border border-border-strong bg-white p-5 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-primary hover:shadow-md md:flex-row md:items-center"
-                  >
+                const normalizedStatus = String(attempt.status ?? '').toLowerCase()
+                const completed = ['completed', 'submitted'].includes(normalizedStatus)
+                const expired = normalizedStatus === 'expired'
+                const cardBody = (
+                  <>
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span
@@ -298,26 +296,53 @@ export default async function TkaHistoryPage({ params }: { params: Promise<{ lev
                     </div>
 
                     <div className="flex items-center justify-between border-t border-slate-100 pt-3 md:border-t-0 md:pt-0">
-                      <span
-                        className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold shadow-2xs transition-all ${
-                          completed
-                            ? 'bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200/80 group-hover:bg-indigo-600 group-hover:text-white'
-                            : 'bg-slate-900 text-white group-hover:bg-slate-800'
-                        }`}
-                      >
-                        <span>
-                          {completed && attempt.percentage !== null
-                            ? `Skor ${Number(attempt.percentage).toFixed(0)}%`
-                            : completed
-                              ? 'Lihat hasil'
-                              : 'Lanjutkan'}
+                      {expired ? (
+                        <span className="inline-flex items-center rounded-xl bg-slate-100 px-4 py-2 text-xs font-bold text-slate-600">
+                          Sesi berakhir
                         </span>
-                        <ArrowRight
-                          size={14}
-                          className="transition-transform group-hover:translate-x-1"
-                        />
-                      </span>
+                      ) : (
+                        <span
+                          className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold shadow-2xs transition-all ${
+                            completed
+                              ? 'bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200/80 group-hover:bg-indigo-600 group-hover:text-white'
+                              : 'bg-slate-900 text-white group-hover:bg-slate-800'
+                          }`}
+                        >
+                          <span>
+                            {completed && attempt.percentage !== null
+                              ? `Skor ${Number(attempt.percentage).toFixed(0)}%`
+                              : completed
+                                ? 'Lihat hasil'
+                                : 'Lanjutkan'}
+                          </span>
+                          <ArrowRight
+                            size={14}
+                            className="transition-transform group-hover:translate-x-1"
+                          />
+                        </span>
+                      )}
                     </div>
+                  </>
+                )
+
+                if (expired) {
+                  return (
+                    <article
+                      key={attempt.id}
+                      className="flex flex-col justify-between gap-4 rounded-2xl border border-border bg-white/80 p-5 opacity-85 md:flex-row md:items-center"
+                    >
+                      {cardBody}
+                    </article>
+                  )
+                }
+
+                return (
+                  <Link
+                    key={attempt.id}
+                    href={resultHref(base, attempt, exam, type.code)}
+                    className="st-focus group flex flex-col justify-between gap-4 rounded-2xl border border-border-strong bg-white p-5 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-primary hover:shadow-md md:flex-row md:items-center"
+                  >
+                    {cardBody}
                   </Link>
                 )
               })}
@@ -331,14 +356,15 @@ export default async function TkaHistoryPage({ params }: { params: Promise<{ lev
                 Belum ada riwayat pengerjaan
               </h3>
               <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-slate-500">
-                Mulai dari Tes Diagnostik atau pilih Tryout. Hasil dan sesi yang belum selesai akan
-                muncul di sini.
+                {level === 'SMP'
+                  ? 'Mulai dari Tes Diagnostik atau pilih Tryout. Hasil dan sesi yang belum selesai akan muncul di sini.'
+                  : `Riwayat TKA ${level} akan muncul di sini setelah sesi pengerjaan tersedia.`}
               </p>
               <Link
-                href={`${base}/diagnostic`}
+                href={level === 'SMP' ? `${base}/diagnostic` : base}
                 className="st-focus mt-6 inline-flex min-h-11 items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-bold text-white shadow-xs transition-all hover:bg-indigo-700 active:scale-[0.98]"
               >
-                <span>Mulai Tes Diagnostik</span>
+                <span>{level === 'SMP' ? 'Mulai Tes Diagnostik' : 'Kembali ke Ringkasan'}</span>
                 <ArrowRight size={15} />
               </Link>
             </div>

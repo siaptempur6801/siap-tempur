@@ -77,10 +77,17 @@ export default async function PracticeResultPage({
   const back = resolveBackTarget(result.practiceKind, from, result.accessContext)
   const answeredCount = result.answers.filter((answer) => Boolean(answer.option_id)).length
   const needsImprovement = result.passed === false
+  const weakestSubject = [...result.subjectResults]
+    .filter((subject) => subject.passed === false)
+    .sort((a, b) => a.score / Math.max(1, a.maxScore) - b.score / Math.max(1, b.maxScore))[0]
+  const nextPracticeHref = weakestSubject
+    ? `/cpns/dashboard/drilling-materi#focused-${weakestSubject.code.toLowerCase()}`
+    : '/cpns/dashboard/drilling-materi'
+  const nextPracticeLabel = weakestSubject ? `Perkuat ${weakestSubject.code}` : 'Latihan Fokus'
 
   return (
     <ResultXPWrapper rewardKey={sessionId} xpInfo={xpInfo} showReward={completed === '1'}>
-      <main
+      <div
         data-experience-mode="learning"
         data-program="cpns"
         className="st-product space-y-6 font-body text-foreground"
@@ -232,15 +239,18 @@ export default async function PracticeResultPage({
                 stabil, gunakan Mini Tryout atau Full Tryout berikutnya untuk mengukur ulang.
               </p>
             </div>
-            <div className="flex flex-col gap-2 sm:flex-row">
+            <div className="flex flex-wrap gap-2">
               <Button asChild size="lg">
                 <TrackedLink
-                  href="/cpns/dashboard/drilling-materi"
+                  href={nextPracticeHref}
                   eventName="px_result_action"
                   eventProperties={{ program: 'cpns', surface: 'result', cta: 'focused_practice' }}
                 >
-                  Latihan Fokus <ArrowRight size={17} />
+                  {nextPracticeLabel} <ArrowRight size={17} />
                 </TrackedLink>
+              </Button>
+              <Button asChild variant="outline" size="lg">
+                <Link href="/cpns/dashboard/mini-tryout">Mini Tryout</Link>
               </Button>
               <Button asChild variant="outline" size="lg">
                 <Link href="/cpns/dashboard/riwayat">Lihat semua hasil</Link>
@@ -267,7 +277,7 @@ export default async function PracticeResultPage({
             )}
           </section>
         </div>
-      </main>
+      </div>
     </ResultXPWrapper>
   )
 }

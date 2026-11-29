@@ -104,6 +104,7 @@ export default async function ConsentPage({
               <Link
                 href="/syarat-ketentuan"
                 target="_blank"
+                rel="noopener noreferrer"
                 className="font-black text-blue-700 underline"
               >
                 Syarat &amp; Ketentuan
@@ -112,6 +113,7 @@ export default async function ConsentPage({
               <Link
                 href="/kebijakan-privasi"
                 target="_blank"
+                rel="noopener noreferrer"
                 className="font-black text-blue-700 underline"
               >
                 Kebijakan Privasi
