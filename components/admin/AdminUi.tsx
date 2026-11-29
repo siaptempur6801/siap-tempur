@@ -30,15 +30,18 @@ export const adminTableIconActionClass =
 /** Shared alignment and spacing for every table row's actions. */
 export function AdminRowActions({
   children,
+  align = 'left',
   className,
 }: {
   children: ReactNode
+  align?: 'left' | 'right'
   className?: string
 }) {
   return (
     <div
       className={cn(
-        'admin-table-row-actions flex min-h-7 items-center justify-start gap-2 max-md:min-h-9',
+        'admin-table-row-actions flex min-h-7 items-center gap-2 max-md:min-h-9',
+        align === 'right' ? 'justify-end' : 'justify-start',
         className,
       )}
     >
@@ -49,7 +52,7 @@ export function AdminRowActions({
 
 export function AdminCard({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <section className={cn('rounded-lg border border-input bg-card ', className)}>
+    <section className={cn('rounded-lg border border-border bg-card', className)}>
       {children}
     </section>
   )

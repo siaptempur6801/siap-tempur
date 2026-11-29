@@ -113,4 +113,41 @@ describe('Admin UI flows audit', () => {
     const overview = readRepoFile('app/admin/AdminOverview.tsx')
     expect(overview).toContain('Aksi cepat')
   })
+
+  it('Perbaikan bug & konsistensi UI admin (anti duplikat aksi, tabs, border, perataan, dan warna semantik)', () => {
+    const questionsPanel = readRepoFile('components/admin/AdminQuestionsPanel.tsx')
+    expect(questionsPanel.match(/aria-label=\{`Ubah soal \$\{code\}`\}/g)?.length).toBe(2)
+    expect(questionsPanel.match(/href=\{editHref\('questions', id\)\}/g)?.length).toBe(2)
+
+    const workspaceTabs = readRepoFile('components/admin/AdminWorkspaceTabs.tsx')
+    expect(workspaceTabs).not.toMatch(/'q',\s*\r?\n?\s*'status',\s*\r?\n?\s*'page'/)
+
+    const adminUi = readRepoFile('components/admin/AdminUi.tsx')
+    expect(adminUi).toContain('rounded-lg border border-border bg-card')
+    expect(adminUi).toContain("align = 'left'")
+
+    const globalsCss = readRepoFile('app/globals.css')
+    expect(globalsCss).not.toMatch(
+      /\.admin-data-table \.admin-table-row-actions\s*\{[^}]*justify-content:\s*flex-start/,
+    )
+
+    const orderDetail = readRepoFile('app/admin/commerce/orders/[orderId]/page.tsx')
+    expect(orderDetail).toContain('adminStatusLabel(syncStatus)')
+
+    for (const file of [
+      'components/admin/ReviewBatchPanel.tsx',
+      'components/admin/QuestionBankForm.tsx',
+      'components/admin/QuestionOptionsEditor.tsx',
+      'components/admin/ParticipantImportPanel.tsx',
+      'components/admin/domain/content/ReviewQuestionWorkspace.tsx',
+      'components/admin/domain/monitoring/ReportsWorkspace.tsx',
+      'components/admin/domain/organization/OrganizationWorkspace.tsx',
+      'components/admin/domain/settings/SettingsWorkspace.tsx',
+    ]) {
+      const src = readRepoFile(file)
+      expect(src, file).not.toMatch(
+        /\b(text-blue-900|text-blue-950|text-amber-900|text-red-900|text-emerald-900|from-blue-50|bg-slate-200)\b/,
+      )
+    }
+  })
 })

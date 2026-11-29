@@ -18,7 +18,9 @@ export function AdminBreadcrumbs({ items }: { items: { label: string; href?: str
             ) : (
               <span
                 aria-current={i === items.length - 1 ? 'page' : undefined}
-                className="text-foreground"
+                className={
+                  i === items.length - 1 ? 'font-medium text-foreground' : 'text-muted-foreground'
+                }
               >
                 {item.label}
               </span>

@@ -71,123 +71,123 @@ export default async function AdminProductsPanel(props: AdminProductsPanelProps)
         placeholder={DOMAIN_SEARCH_PLACEHOLDER.products}
         resultCount={pageSummary?.total || products.length}
       />
-      <AdminCard>
-        <div className="p-5">
+      <AdminCard className="overflow-hidden">
+        <div className="border-b border-border p-5">
           <AdminSectionHeading
             title="Katalog produk"
             description={pageSummary ? adminPageSummaryLabel(pageSummary, 'produk') : undefined}
           />
         </div>
-        <AdminDataTable className="w-full min-w-[950px] text-sm" caption="Katalog produk">
-          <thead className={adminTableHeadClass}>
-            <tr>
-              <AdminTh>Produk</AdminTh>
-              <AdminTh>Program / track</AdminTh>
-              <AdminTh align="right">Harga</AdminTh>
-              <AdminTh>Ketersediaan</AdminTh>
-              <AdminTh>Kesiapan konten</AdminTh>
-              <AdminTh>Status</AdminTh>
-              <AdminTh>Tindakan</AdminTh>
-            </tr>
-          </thead>
-          <tbody className="divide-y">
-            {products.map((product) => {
-              const id = s(product.id)
-              const readiness = readinessByProduct.get(id)!
-              const price = priceByProduct.get(id)
-              const productStatus = s(product.status).toUpperCase()
-              const availabilityLabel =
-                productStatus !== 'ACTIVE'
-                  ? 'Belum aktif'
-                  : readiness.ready
-                    ? 'Tersedia'
-                    : 'Konten belum siap'
+        {products.length ? (
+          <AdminDataTable className="w-full min-w-[950px] text-sm" caption="Katalog produk">
+            <thead className={adminTableHeadClass}>
+              <tr>
+                <AdminTh>Produk</AdminTh>
+                <AdminTh>Program / track</AdminTh>
+                <AdminTh align="right">Harga</AdminTh>
+                <AdminTh>Ketersediaan</AdminTh>
+                <AdminTh>Kesiapan konten</AdminTh>
+                <AdminTh>Status</AdminTh>
+                <AdminTh>Tindakan</AdminTh>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {products.map((product) => {
+                const id = s(product.id)
+                const readiness = readinessByProduct.get(id)!
+                const price = priceByProduct.get(id)
+                const productStatus = s(product.status).toUpperCase()
+                const availabilityLabel =
+                  productStatus !== 'ACTIVE'
+                    ? 'Belum aktif'
+                    : readiness.ready
+                      ? 'Tersedia'
+                      : 'Konten belum siap'
 
-              return (
-                <tr key={id} className="hover:bg-muted/60">
-                  <td className="px-5 py-4 font-semibold">
-                    <Link
-                      href={editHref('products', id)}
-                      className="transition-colors hover:text-primary hover:underline"
-                    >
-                      {s(product.name)}
-                    </Link>
-                    <p className="text-xs font-normal text-muted-foreground">{s(product.code)}</p>
-                  </td>
-                  <td className="px-4">
-                    {program} · {track}
-                  </td>
-                  <td className="whitespace-nowrap px-4 text-right tabular-nums">
-                    {price ? formatRupiah(price.amount) : 'Tanpa harga'}
-                  </td>
-                  <td className="px-4">{availabilityLabel}</td>
-                  <td className="max-w-sm px-4 py-4">
-                    <details>
-                      <summary className="cursor-pointer font-semibold">
-                        {readiness.ready ? 'Siap' : 'Belum siap'} · Lihat persyaratan
-                      </summary>
-                      <div className="mt-3 space-y-3">
-                        <p className="text-xs text-muted-foreground">{readiness.reason}</p>
-                        <AdminReadinessChecklist items={readiness.items} />
-                      </div>
-                    </details>
-                  </td>
-                  <td className="px-4">
-                    <AdminStatusBadge status={product.status} />
-                  </td>
-                  <td className="px-5">
-                    <AdminRowActions>
+                return (
+                  <tr key={id} className="hover:bg-muted/60">
+                    <td className="px-5 py-4 font-semibold">
                       <Link
-                        className={adminTableActionClass}
                         href={editHref('products', id)}
-                        aria-label={`Lihat produk ${s(product.name)}`}
+                        className="transition-colors hover:text-primary hover:underline"
                       >
-                        Lihat
+                        {s(product.name)}
                       </Link>
-                      {productStatus !== 'ARCHIVED' ? (
-                        <form action={archiveProductAction}>
-                          <ContextFields program={program} track={track} />
-                          <input type="hidden" name="id" value={id} />
-                          <input type="hidden" name="return_to" value={returnTo} />
-                          <ConfirmSubmit
-                            message={`Produk “${s(product.name)}” akan diarsipkan.`}
-                            confirmLabel="Arsipkan produk"
-                            trigger={
-                              <button type="button" className={adminTableActionClass}>
-                                Arsipkan
-                              </button>
-                            }
-                          />
-                        </form>
-                      ) : null}
-                    </AdminRowActions>
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </AdminDataTable>
-        {!products.length &&
-          (pageOutOfRange ? (
-            <PageOutOfRange
-              lastPage={pageSummary?.totalPages || 1}
-              href={adminPageHref(pathname, activeFilters, pageSummary?.totalPages || 1)}
-              noun="produk"
-            />
-          ) : (
-            <AdminEmptyState
-              title="Belum ada produk yang cocok"
-              description="Ubah filter atau buat produk baru."
-              action={
-                <Link
-                  className={adminSecondaryButtonClass}
-                  href={`${pathname}?program=${program}&track=${track}`}
-                >
-                  Reset filter
-                </Link>
-              }
-            />
-          ))}
+                      <p className="text-xs font-normal text-muted-foreground">{s(product.code)}</p>
+                    </td>
+                    <td className="px-4">
+                      {program} · {track}
+                    </td>
+                    <td className="whitespace-nowrap px-4 text-right tabular-nums">
+                      {price ? formatRupiah(price.amount) : 'Tanpa harga'}
+                    </td>
+                    <td className="px-4">{availabilityLabel}</td>
+                    <td className="max-w-sm px-4 py-4">
+                      <details>
+                        <summary className="cursor-pointer font-semibold">
+                          {readiness.ready ? 'Siap' : 'Belum siap'} · Lihat persyaratan
+                        </summary>
+                        <div className="mt-3 space-y-3">
+                          <p className="text-xs text-muted-foreground">{readiness.reason}</p>
+                          <AdminReadinessChecklist items={readiness.items} />
+                        </div>
+                      </details>
+                    </td>
+                    <td className="px-4">
+                      <AdminStatusBadge status={product.status} />
+                    </td>
+                    <td className="px-5">
+                      <AdminRowActions>
+                        <Link
+                          className={adminTableActionClass}
+                          href={editHref('products', id)}
+                          aria-label={`Lihat produk ${s(product.name)}`}
+                        >
+                          Lihat
+                        </Link>
+                        {productStatus !== 'ARCHIVED' ? (
+                          <form action={archiveProductAction}>
+                            <ContextFields program={program} track={track} />
+                            <input type="hidden" name="id" value={id} />
+                            <input type="hidden" name="return_to" value={returnTo} />
+                            <ConfirmSubmit
+                              message={`Produk “${s(product.name)}” akan diarsipkan.`}
+                              confirmLabel="Arsipkan produk"
+                              trigger={
+                                <button type="button" className={adminTableActionClass}>
+                                  Arsipkan
+                                </button>
+                              }
+                            />
+                          </form>
+                        ) : null}
+                      </AdminRowActions>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </AdminDataTable>
+        ) : pageOutOfRange ? (
+          <PageOutOfRange
+            lastPage={pageSummary?.totalPages || 1}
+            href={adminPageHref(pathname, activeFilters, pageSummary?.totalPages || 1)}
+            noun="produk"
+          />
+        ) : (
+          <AdminEmptyState
+            title="Belum ada produk yang cocok"
+            description="Ubah filter atau buat produk baru."
+            action={
+              <Link
+                className={adminSecondaryButtonClass}
+                href={`${pathname}?program=${program}&track=${track}`}
+              >
+                Reset filter
+              </Link>
+            }
+          />
+        )}
         {pageSummary && (
           <AdminPagination
             pathname={pathname}

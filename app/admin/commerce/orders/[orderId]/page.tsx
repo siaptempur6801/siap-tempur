@@ -11,7 +11,7 @@ import {
 import AdminSubmitButton from '@/components/admin/AdminSubmitButton'
 import { AdminDataTable } from '@/components/admin/data-display/AdminDataTable'
 import { AdminBreadcrumbs } from '@/components/admin/navigation/AdminBreadcrumbs'
-import { formatDateTime, formatRupiah } from '@/lib/admin-format'
+import { adminStatusLabel, formatDateTime, formatRupiah } from '@/lib/admin-format'
 import { adminReturnUrl } from '@/lib/admin-return-url'
 import { PERMISSIONS } from '@/src/auth/permissions'
 import {
@@ -63,10 +63,18 @@ export default async function OrderDetailPage({
     !actor.permissions.some((p) => p === PERMISSIONS.ORDER_READ || p === PERMISSIONS.PAYMENT_MANAGE)
   )
     return (
-      <AdminEmptyState
-        title="Akses tidak tersedia"
-        description="Akun ini tidak memiliki akses pesanan."
-      />
+      <AdminPage>
+        <AdminPageHeader
+          title="Detail pesanan"
+          description="Pengguna, produk, pembayaran, dan akses dalam satu konteks."
+        />
+        <AdminCard>
+          <AdminEmptyState
+            title="Akses tidak tersedia"
+            description="Akun ini tidak memiliki akses pesanan."
+          />
+        </AdminCard>
+      </AdminPage>
     )
   const { order, payments } = await getAdminOrderDetail(orderId)
   if (!order) notFound()
@@ -118,7 +126,7 @@ export default async function OrderDetailPage({
         >
           <p role="status">
             {syncMessage.text}
-            {syncStatus ? ` Status Midtrans: ${syncStatus}.` : ''}
+            {syncStatus ? ` Status Midtrans: ${adminStatusLabel(syncStatus)}.` : ''}
           </p>
         </AdminCard>
       ) : null}

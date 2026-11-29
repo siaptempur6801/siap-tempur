@@ -44,10 +44,18 @@ export default async function AdminAuditPage({ searchParams }: { searchParams: P
     actor = await authorizationService.requireAuthenticated()
   if (!actor.permissions.includes(PERMISSIONS.AUDIT_READ))
     return (
-      <AdminEmptyState
-        title="Akses tidak tersedia"
-        description="Hubungi pengelola untuk akses Audit Log."
-      />
+      <AdminPage>
+        <AdminPageHeader
+          title="Audit Log"
+          description="Telusuri tindakan sistem, resource, dan siapa yang melakukan perubahan."
+        />
+        <AdminCard>
+          <AdminEmptyState
+            title="Akses tidak tersedia"
+            description="Hubungi pengelola untuk akses Audit Log."
+          />
+        </AdminCard>
+      </AdminPage>
     )
   let data, facets
   try {

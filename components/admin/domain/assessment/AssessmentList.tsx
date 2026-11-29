@@ -76,7 +76,7 @@ export default function AssessmentList({
           },
         ]}
       />
-      <AdminCard>
+      <AdminCard className="overflow-hidden">
         {data.exams.length ? (
           <AdminDataTable className="w-full min-w-250 text-sm">
             <thead className={adminTableHeadClass}>
@@ -87,7 +87,7 @@ export default function AssessmentList({
                 <AdminTh align="right">Aksi</AdminTh>
               </tr>
             </thead>
-            <tbody className="divide-y">
+            <tbody className="divide-y divide-border">
               {data.exams.map((e) => {
                 const typeCode = typeById.get(e.exam_type_id)?.code ?? ''
                 const isDistributableType = assessmentKindForExamType(typeCode) !== null
@@ -125,7 +125,7 @@ export default function AssessmentList({
                       {formatDateTime(e.updated_at)}
                     </td>
                     <td className="px-5">
-                      <AdminRowActions className="justify-end">
+                      <AdminRowActions align="right">
                         <Link
                           className={adminTableActionClass}
                           href={href({ assessment: e.id, tab: 'overview' })}

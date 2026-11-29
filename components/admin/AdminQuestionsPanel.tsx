@@ -139,156 +139,155 @@ export default async function AdminQuestionsPanel(props: AdminQuestionsPanelProp
         ]}
       />
 
-      <AdminCard>
-        <div className="p-4 sm:p-5">
+      <AdminCard className="overflow-hidden">
+        <div className="border-b border-border p-4 sm:p-5">
           <AdminSectionHeading
             title="Daftar soal"
             description={pageSummary ? adminPageSummaryLabel(pageSummary, 'soal') : undefined}
           />
         </div>
-        <AdminDataTable caption="Daftar bank soal" className="w-full min-w-262.5 text-sm">
-          <thead className={adminTableHeadClass}>
-            <tr>
-              {['Soal', 'Taksonomi', 'Jenis', 'Review', 'Status', 'Diperbarui', 'Aksi'].map(
-                (heading) => (
-                  <AdminTh key={heading}>{heading}</AdminTh>
-                ),
-              )}
-            </tr>
-          </thead>
-          <tbody className="divide-y">
-            {questions.map((question) => {
-              const id = s(question.id)
-              const code = s(question.question_code)
-              const placeholder = isLegacyHistoryPlaceholder(question.source_type)
-              const meta = metadata.get(id)
-              const taxonomy = subjectById.get(s(question.subject_id))
-              const preview = placeholder
-                ? 'Placeholder riwayat lama — terkunci.'
-                : s(question.stem)
-                    .replace(/<[^>]*>/g, ' ')
-                    .replace(/&nbsp;/g, ' ')
-                    .trim()
-                    .slice(0, 180)
-              const reviewHref = `/admin/content/review?${new URLSearchParams({
-                program,
-                track,
-                question: id,
-                returnTo: `${pathname}?${new URLSearchParams({
-                  ...Object.fromEntries(
-                    Object.entries(activeFilters).filter((entry): entry is [string, string] =>
-                      Boolean(entry[1]),
+        {questions.length ? (
+          <AdminDataTable caption="Daftar bank soal" className="w-full min-w-262.5 text-sm">
+            <thead className={adminTableHeadClass}>
+              <tr>
+                {['Soal', 'Taksonomi', 'Jenis', 'Review', 'Status', 'Diperbarui', 'Aksi'].map(
+                  (heading) => (
+                    <AdminTh key={heading}>{heading}</AdminTh>
+                  ),
+                )}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {questions.map((question) => {
+                const id = s(question.id)
+                const code = s(question.question_code)
+                const placeholder = isLegacyHistoryPlaceholder(question.source_type)
+                const meta = metadata.get(id)
+                const taxonomy = subjectById.get(s(question.subject_id))
+                const preview = placeholder
+                  ? 'Placeholder riwayat lama — terkunci.'
+                  : s(question.stem)
+                      .replace(/<[^>]*>/g, ' ')
+                      .replace(/&nbsp;/g, ' ')
+                      .trim()
+                      .slice(0, 180)
+                const reviewHref = `/admin/content/review?${new URLSearchParams({
+                  program,
+                  track,
+                  question: id,
+                  returnTo: `${pathname}?${new URLSearchParams({
+                    ...Object.fromEntries(
+                      Object.entries(activeFilters).filter((entry): entry is [string, string] =>
+                        Boolean(entry[1]),
+                      ),
                     ),
-                  ),
-                  page: String(pageSummary?.page || 1),
-                })}`,
-              })}`
+                    page: String(pageSummary?.page || 1),
+                  })}`,
+                })}`
 
-              return (
-                <tr key={id} data-question-id={id} className="hover:bg-muted/60">
-                  <td className="max-w-md px-5 py-3.5">
-                    {placeholder ? (
-                      <p className="font-semibold">
-                        {code} · v{s(question.version)}
-                      </p>
-                    ) : (
-                      <Link
-                        href={editHref('questions', id)}
-                        className="block rounded-sm font-semibold text-foreground hover:text-primary focus-visible:outline-2 focus-visible:outline-ring"
-                        aria-label={`Ubah soal ${code}`}
-                      >
-                        {code} · v{s(question.version)}
-                      </Link>
-                    )}
-                    <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{preview}</p>
-                  </td>
-                  <td className="max-w-xs px-4 py-3.5 text-xs">
-                    <span className="font-medium">{taxonomy?.code || '—'}</span>
-                    <p className="mt-1 text-muted-foreground">
-                      {meta?.taxonomy || 'Belum ditetapkan'}
-                    </p>
-                  </td>
-                  <td className="px-4 py-3.5 text-xs">
-                    {adminQuestionTypeLabel(question.question_type)}
-                  </td>
-                  <td className="px-4 py-3.5">
-                    <AdminStatusBadge status={meta?.review || 'needs_review'} />
-                    {meta?.blockedAsset ? (
-                      <p className="mt-1 max-w-40 text-xs text-warning">
-                        Aset perlu diperiksa pada Technical QA.
-                      </p>
-                    ) : null}
-                  </td>
-                  <td className="px-4 py-3.5">
-                    <AdminStatusBadge status={question.status} />
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3.5 text-xs">
-                    {formatDateTime(question.updated_at)}
-                  </td>
-                  <td className="px-5 py-3.5">
-                    {placeholder ? (
-                      <span className="text-xs text-muted-foreground">Terkunci</span>
-                    ) : (
-                      <AdminRowActions>
-                        <Link className={adminTableActionClass} href={editHref('questions', id)}>
-                          Ubah
-                        </Link>
-                        <Link className={adminTableActionClass} href={editHref('questions', id)}>
-                          Ubah
-                        </Link>
+                return (
+                  <tr key={id} data-question-id={id} className="hover:bg-muted/60">
+                    <td className="max-w-md px-5 py-3.5">
+                      {placeholder ? (
+                        <p className="font-semibold">
+                          {code} · v{s(question.version)}
+                        </p>
+                      ) : (
                         <Link
-                          className={adminTableActionClass}
-                          href={reviewHref}
-                          aria-label={`Buka review soal ${code}`}
+                          href={editHref('questions', id)}
+                          className="block rounded-sm font-semibold text-foreground hover:text-primary focus-visible:outline-2 focus-visible:outline-ring"
+                          aria-label={`Ubah soal ${code}`}
                         >
-                          Review
+                          {code} · v{s(question.version)}
                         </Link>
-                      </AdminRowActions>
-                    )}
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </AdminDataTable>
-
-        {!questions.length ? (
-          pageOutOfRange ? (
-            <PageOutOfRange
-              lastPage={pageSummary?.totalPages || 1}
-              href={`${pathname}?${new URLSearchParams({
-                ...Object.fromEntries(
-                  Object.entries(activeFilters).filter((entry): entry is [string, string] =>
-                    Boolean(entry[1]),
-                  ),
+                      )}
+                      <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{preview}</p>
+                    </td>
+                    <td className="max-w-xs px-4 py-3.5 text-xs">
+                      <span className="font-medium">{taxonomy?.code || '—'}</span>
+                      <p className="mt-1 text-muted-foreground">
+                        {meta?.taxonomy || 'Belum ditetapkan'}
+                      </p>
+                    </td>
+                    <td className="px-4 py-3.5 text-xs">
+                      {adminQuestionTypeLabel(question.question_type)}
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <AdminStatusBadge status={meta?.review || 'needs_review'} />
+                      {meta?.blockedAsset ? (
+                        <p className="mt-1 max-w-40 text-xs text-warning">
+                          Aset perlu diperiksa pada Technical QA.
+                        </p>
+                      ) : null}
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <AdminStatusBadge status={question.status} />
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3.5 text-xs">
+                      {formatDateTime(question.updated_at)}
+                    </td>
+                    <td className="px-5 py-3.5">
+                      {placeholder ? (
+                        <span className="text-xs text-muted-foreground">Terkunci</span>
+                      ) : (
+                        <AdminRowActions>
+                          <Link
+                            className={adminTableActionClass}
+                            href={editHref('questions', id)}
+                            aria-label={`Ubah soal ${code}`}
+                          >
+                            Ubah
+                          </Link>
+                          <Link
+                            className={adminTableActionClass}
+                            href={reviewHref}
+                            aria-label={`Buka review soal ${code}`}
+                          >
+                            Review
+                          </Link>
+                        </AdminRowActions>
+                      )}
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </AdminDataTable>
+        ) : pageOutOfRange ? (
+          <PageOutOfRange
+            lastPage={pageSummary?.totalPages || 1}
+            href={`${pathname}?${new URLSearchParams({
+              ...Object.fromEntries(
+                Object.entries(activeFilters).filter((entry): entry is [string, string] =>
+                  Boolean(entry[1]),
                 ),
-                page: String(pageSummary?.totalPages || 1),
-              })}`}
-              noun="soal"
-            />
-          ) : (
-            <AdminEmptyState
-              title={hasFilters ? 'Tidak ada soal yang cocok' : 'Belum ada soal'}
-              description={
-                hasFilters
-                  ? 'Coba ubah pencarian atau filter untuk melihat soal lain.'
-                  : 'Tambahkan soal ke bank untuk mulai membangun materi assessment.'
-              }
-              action={
-                <Link
-                  className={adminSecondaryButtonClass}
-                  href={
-                    hasFilters
-                      ? resetHref
-                      : `${pathname}?${new URLSearchParams({ program, track, new: '1' })}`
-                  }
-                >
-                  {hasFilters ? 'Reset filter' : 'Tambah soal'}
-                </Link>
-              }
-            />
-          )
-        ) : null}
+              ),
+              page: String(pageSummary?.totalPages || 1),
+            })}`}
+            noun="soal"
+          />
+        ) : (
+          <AdminEmptyState
+            title={hasFilters ? 'Tidak ada soal yang cocok' : 'Belum ada soal'}
+            description={
+              hasFilters
+                ? 'Coba ubah pencarian atau filter untuk melihat soal lain.'
+                : 'Tambahkan soal ke bank untuk mulai membangun materi assessment.'
+            }
+            action={
+              <Link
+                className={adminSecondaryButtonClass}
+                href={
+                  hasFilters
+                    ? resetHref
+                    : `${pathname}?${new URLSearchParams({ program, track, new: '1' })}`
+                }
+              >
+                {hasFilters ? 'Reset filter' : 'Tambah soal'}
+              </Link>
+            }
+          />
+        )}
 
         {pageSummary ? (
           <AdminPagination

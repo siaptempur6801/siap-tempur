@@ -103,20 +103,20 @@ export default async function AdminUsersPage({
           placeholder="Cari nama pengguna..."
           resultCount={result.total}
         />
-        <AdminCard>
-          <div className="p-5">
-            <h2 className="text-base font-semibold">Daftar pengguna</h2>
+        <AdminCard className="overflow-hidden">
+          <div className="border-b border-border p-5">
+            <AdminSectionHeading title="Daftar pengguna" />
           </div>
           <AdminDataTable
             caption="Akses pengguna"
-            className="min-w-[600px]"
+            className="min-w-150"
             empty={
               !result.users.length
                 ? {
-                    title: 'Tidak ada pengguna',
-                    description:
-                      'Tidak ada pengguna yang cocok dengan pencarian. Ubah kata kunci untuk melanjutkan.',
-                  }
+                  title: 'Tidak ada pengguna',
+                  description:
+                    'Tidak ada pengguna yang cocok dengan pencarian. Ubah kata kunci untuk melanjutkan.',
+                }
                 : undefined
             }
           >
@@ -287,7 +287,7 @@ export default async function AdminUsersPage({
                 />
               )
             ) : (
-              <AdminDataTable className="w-full min-w-[980px] text-left text-sm">
+              <AdminDataTable className="w-full min-w-245 text-left text-sm">
                 <thead className={adminTableHeadClass}>
                   <tr>
                     <AdminTh>Pengguna</AdminTh>
@@ -345,14 +345,14 @@ export default async function AdminUsersPage({
                         {formatDateTime(user.last_sign_in_at)}
                       </td>
                       <td className="px-5 py-4">
-                        <div className="flex flex-col items-end gap-2">
+                        <AdminRowActions align="right">
                           <Link
                             className={adminTableActionClass}
                             href={`/admin/users/${user.id}?${new URLSearchParams({ returnTo: adminPageHref('/admin/users', hiddenParams, page) })}`}
                           >
                             Lihat User
                           </Link>
-                        </div>
+                        </AdminRowActions>
                       </td>
                     </tr>
                   ))}

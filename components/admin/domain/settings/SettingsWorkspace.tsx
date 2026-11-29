@@ -20,7 +20,6 @@ import {
   adminDangerButtonClass,
   adminInputClass,
   adminSecondaryButtonClass,
-  adminTableActionClass,
   adminTableHeadClass,
 } from '@/components/admin/AdminUi'
 import AdminWorkspaceTabs from '@/components/admin/AdminWorkspaceTabs'
@@ -267,7 +266,7 @@ export default async function AdminSettingsPage({
                       <summary className="cursor-pointer text-xs font-medium text-muted-foreground hover:text-foreground">
                         Lihat config
                       </summary>
-                      <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-slate-950 p-3 text-[11px] leading-5 text-slate-200">
+                      <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-border bg-muted p-3 text-[11px] leading-5 text-foreground">
                         {jsonText(flag.config)}
                       </pre>
                     </details>
@@ -302,7 +301,7 @@ export default async function AdminSettingsPage({
                     )}
                   </form>
                   <Link
-                    className={adminTableActionClass}
+                    className={adminSecondaryButtonClass}
                     href={`/admin/settings?flag=${flag.id}#flag-editor`}
                     aria-label={`Ubah flag ${flag.key || flag.id}`}
                   >
@@ -323,7 +322,10 @@ export default async function AdminSettingsPage({
               title="Katalog fitur (rujukan)"
               description={`${settings.features.length} fitur terdaftar yang dirujuk langsung oleh entitlement aplikasi (hanya-baca).`}
             />
-            <span className={adminSecondaryButtonClass}>Lihat daftar</span>
+            <span className={adminSecondaryButtonClass}>
+              <span className="group-open:hidden">Lihat daftar</span>
+              <span className="hidden group-open:inline">Tutup daftar</span>
+            </span>
           </summary>
           <div className="border-t border-border">
             <AdminDataTable
@@ -384,7 +386,7 @@ export default async function AdminSettingsPage({
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Award className="text-blue-500" size={16} />
+                      <Award className="text-info" size={16} />
                       <span className="text-sm font-semibold text-foreground">{template.name}</span>
                       <AdminBadge variant={template.certificates > 0 ? 'green' : 'neutral'}>
                         {template.certificates} sertifikat
@@ -395,7 +397,7 @@ export default async function AdminSettingsPage({
                     </div>
                   </div>
                   <Link
-                    className={adminTableActionClass}
+                    className={adminSecondaryButtonClass}
                     href={`/admin/settings?template=${template.id}#template-editor`}
                     aria-label={`Ubah template ${template.name || template.id}`}
                   >
@@ -645,7 +647,7 @@ export default async function AdminSettingsPage({
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   <Link
-                    className={adminTableActionClass}
+                    className={adminSecondaryButtonClass}
                     href={`/admin/settings?${new URLSearchParams({ setting: setting.key })}#setting-editor`}
                   >
                     Ubah

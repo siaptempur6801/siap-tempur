@@ -287,7 +287,7 @@ export default function QuestionOptionsEditor({
       {isCategory ? (
         <p
           role="note"
-          className="rounded-lg border border-info-border bg-info-muted/60 px-3 py-2 text-xs font-semibold leading-5 text-blue-900"
+          className="rounded-lg border border-info-border bg-info-muted/60 px-3 py-2 text-xs font-semibold leading-5 text-info"
         >
           Tipe kategori: setiap opsi wajib punya <b>kelompok jawaban</b>. Minimal dua kelompok; tiap
           kelompok minimal dua opsi dan tepat satu jawaban benar.

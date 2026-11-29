@@ -14,6 +14,8 @@ import {
   AdminField,
   AdminPage,
   AdminPageHeader,
+  AdminRowActions,
+  AdminSectionHeading,
   AdminStatusBadge,
   AdminTh,
   adminDangerButtonClass,
@@ -363,10 +365,12 @@ export default async function AssessmentDetail({
             ))}
           </AdminCard>
           {preview && (
-            <AdminCard>
-              <h2 className="p-5 font-bold">
-                {preview.frozen ? 'Soal Terikat' : 'Preview Pool Soal'}
-              </h2>
+            <AdminCard className="overflow-hidden">
+              <div className="border-b border-border p-5">
+                <AdminSectionHeading
+                  title={preview.frozen ? 'Soal Terikat' : 'Preview Pool Soal'}
+                />
+              </div>
               <AdminDataTable className="w-full min-w-[700px] text-sm">
                 <thead className={adminTableHeadClass}>
                   <tr>
@@ -376,7 +380,7 @@ export default async function AssessmentDetail({
                     <AdminTh align="right">Aksi</AdminTh>
                   </tr>
                 </thead>
-                <tbody className="divide-y">
+                <tbody className="divide-y divide-border">
                   {preview.rows.map((q) => (
                     <tr key={q.id}>
                       <td className="max-w-lg px-5 py-4">
@@ -392,13 +396,15 @@ export default async function AssessmentDetail({
                       <td className="px-4">
                         <AdminStatusBadge status={q.status} />
                       </td>
-                      <td className="px-5 text-right">
-                        <Link
-                          className={adminTableActionClass}
-                          href={`/admin/content/questions?${new URLSearchParams({ program, track, edit: String(q.id), returnTo: questionContextHref })}`}
-                        >
-                          Lihat Soal
-                        </Link>
+                      <td className="px-5">
+                        <AdminRowActions align="right">
+                          <Link
+                            className={adminTableActionClass}
+                            href={`/admin/content/questions?${new URLSearchParams({ program, track, edit: String(q.id), returnTo: questionContextHref })}`}
+                          >
+                            Lihat Soal
+                          </Link>
+                        </AdminRowActions>
                       </td>
                     </tr>
                   ))}

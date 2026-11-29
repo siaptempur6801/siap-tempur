@@ -117,7 +117,7 @@ function ColorPicker({ editor }: { editor: Editor }) {
         <Palette size={15} />
       </ToolbarButton>
       {isOpen ? (
-        <div className="absolute left-2 top-full z-50 mt-2 w-72 max-w-[calc(100%-1rem)] rounded-lg border border-input bg-card p-3 shadow-lg md:left-0 md:w-52 md:max-w-none">
+        <div className="absolute left-2 top-full z-50 mt-2 w-72 max-w-[calc(100%-1rem)] rounded-lg border border-border bg-card p-3 shadow-lg md:left-0 md:w-52 md:max-w-none">
           <div className="mb-2 flex items-center justify-between border-b border-border pb-2">
             <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               Warna teks

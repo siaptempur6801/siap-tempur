@@ -3,6 +3,7 @@ import {
   AdminMetric,
   AdminPage,
   AdminPageHeader,
+  AdminSectionHeading,
   AdminStatusBadge,
   AdminTh,
   adminSecondaryButtonClass,
@@ -36,7 +37,7 @@ export default async function AdminResultPage({
   const c = data.context
   const crumbs = c.event
     ? [
-        { label: 'Event', href: `/admin/events?event=${c.event.id}` },
+        { label: 'Event', href: '/admin/events' },
         { label: c.event.title, href: back },
       ]
     : c.organization && c.batch
@@ -63,9 +64,11 @@ export default async function AdminResultPage({
       />
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <AdminMetric label="Skor" value={data.attempt.total_score ?? '—'} />
-        <AdminCard className="space-y-3 p-4">
-          <p className="text-xs font-semibold text-muted-foreground">Status</p>
-          <AdminStatusBadge status={data.attempt.status} />
+        <AdminCard className="p-4">
+          <p className="text-sm font-medium text-muted-foreground">Status</p>
+          <div className="mt-2">
+            <AdminStatusBadge status={data.attempt.status} />
+          </div>
         </AdminCard>
         <AdminMetric
           label="Durasi"
@@ -77,9 +80,22 @@ export default async function AdminResultPage({
         />
         <AdminMetric label="Selesai pada" value={formatDateTime(data.attempt.submitted_at)} />
       </div>
-      <AdminCard>
-        <h2 className="p-5 font-bold">Rincian Subtes</h2>
-        <AdminDataTable className="w-full min-w-[650px] text-sm">
+      <AdminCard className="overflow-hidden">
+        <div className="border-b border-border p-5">
+          <AdminSectionHeading title="Rincian Subtes" />
+        </div>
+        <AdminDataTable
+          caption="Rincian subtes"
+          className="w-full min-w-[650px] text-sm"
+          empty={
+            !data.scores.length
+              ? {
+                  title: 'Rincian subtes belum tersedia',
+                  description: 'Rincian subtes belum tersedia untuk hasil ini.',
+                }
+              : undefined
+          }
+        >
           <thead className={adminTableHeadClass}>
             <tr>
               {['Subtes', 'Skor', 'Benar', 'Salah', 'Kosong', 'Status'].map((h) => (
@@ -87,7 +103,7 @@ export default async function AdminResultPage({
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y">
+          <tbody className="divide-y divide-border">
             {data.scores.map((s, i) => (
               <tr key={i}>
                 <td className="px-5 py-4">
@@ -112,11 +128,6 @@ export default async function AdminResultPage({
             ))}
           </tbody>
         </AdminDataTable>
-        {!data.scores.length && (
-          <p className="p-5 text-sm text-muted-foreground">
-            Rincian subtes belum tersedia untuk hasil ini.
-          </p>
-        )}
       </AdminCard>
     </AdminPage>
   )

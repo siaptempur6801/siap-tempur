@@ -264,11 +264,11 @@ export default async function AdminReportsPage({
             description="Status pembayaran dan nilai transaksi."
           />
           <div className="mt-4 space-y-3">
-            <div className="rounded-lg bg-success-muted p-3 ring-1 ring-emerald-200">
+            <div className="rounded-lg border border-success-border bg-success-muted p-3">
               <div className="text-[11px] font-bold uppercase tracking-wide text-success">
                 Pendapatan lunas
               </div>
-              <div className="mt-1 text-xl font-semibold text-emerald-900">
+              <div className="mt-1 text-xl font-semibold text-success">
                 {formatRupiah(report.orders.revenue_paid ?? 0)}
               </div>
             </div>

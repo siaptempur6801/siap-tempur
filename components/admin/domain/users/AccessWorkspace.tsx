@@ -652,7 +652,7 @@ export default async function AdminEntitlementsPage({
                       {formatDate(voucher.expires_at)}
                     </td>
                     <td className="px-5 py-4">
-                      <AdminRowActions>
+                      <AdminRowActions align="right">
                         <Link
                           className={adminTableActionClass}
                           href={`/admin/users/access?${(() => {
@@ -760,7 +760,7 @@ export default async function AdminEntitlementsPage({
                       {formatDateTime(wallet.updated_at)}
                     </td>
                     <td className="px-5 py-4">
-                      <AdminRowActions>
+                      <AdminRowActions align="right">
                         <Link
                           className={adminTableActionClass}
                           href={`/admin/users/access?${(() => {
@@ -873,7 +873,7 @@ export default async function AdminEntitlementsPage({
                     <td className="px-4 py-4 font-medium text-muted-foreground">
                       {item.source_type ? transactionSourceLabel(item.source_type) : '—'}
                     </td>
-                    <td className="px-4 py-4 font-bold text-muted-foreground">
+                    <td className="px-4 py-4 text-right font-bold tabular-nums text-muted-foreground">
                       {item.usage_count}
                       {item.usage_limit == null ? '' : ` / ${item.usage_limit}`}
                     </td>

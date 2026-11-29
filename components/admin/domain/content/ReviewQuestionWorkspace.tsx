@@ -197,7 +197,7 @@ export default function ReviewQuestionWorkspace({
           {placeholder ? (
             <div
               role="note"
-              className="rounded-lg border border-warning-border bg-warning-muted p-4 text-sm font-semibold leading-6 text-amber-900 xl:col-span-2"
+              className="rounded-lg border border-warning-border bg-warning-muted p-4 text-sm font-semibold leading-6 text-warning xl:col-span-2"
             >
               Soal ini <b>placeholder riwayat</b> dari cutover Schema V2: penampung riwayat
               pengerjaan peserta lama, tanpa opsi jawaban, dan tidak dapat diedit.{' '}
@@ -295,7 +295,7 @@ export default function ReviewQuestionWorkspace({
                 }
               />
               <div className="mt-4 space-y-4">
-                <p className="rounded-lg border border-info-border bg-info-muted px-4 py-3 text-sm font-medium leading-6 text-blue-900">
+                <p className="rounded-lg border border-info-border bg-info-muted px-4 py-3 text-sm font-medium leading-6 text-info">
                   {nextActionCopy}
                 </p>
                 {canEdit ? (
@@ -679,7 +679,7 @@ export default function ReviewQuestionWorkspace({
                       v{n(version.version)} · {formatDateTime(version.created_at)} ·{' '}
                       {s(version.change_reason) || 'Tanpa catatan'}
                     </summary>
-                    <pre className="mt-3 max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-slate-950 p-3 text-[11px] text-slate-200">
+                    <pre className="mt-3 max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-border bg-muted p-3 text-[11px] text-foreground">
                       {JSON.stringify(version.snapshot, null, 2)}
                     </pre>
                   </details>

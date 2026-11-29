@@ -47,7 +47,7 @@ const STATUS_STYLE: Record<string, string> = {
 
 const STATUS_BADGE: Record<string, string> = {
   ok: 'bg-success-muted text-success',
-  duplicate: 'bg-slate-200 text-foreground',
+  duplicate: 'bg-muted text-muted-foreground',
   error: 'bg-danger-muted text-danger',
 }
 

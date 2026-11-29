@@ -28,10 +28,18 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
     !actor.permissions.some((p) => p === PERMISSIONS.ORDER_READ || p === PERMISSIONS.PAYMENT_MANAGE)
   )
     return (
-      <AdminEmptyState
-        title="Akses tidak tersedia"
-        description="Hubungi pengelola untuk mendapatkan akses pesanan."
-      />
+      <AdminPage>
+        <AdminPageHeader
+          title="Pesanan"
+          description="Telusuri pesanan, pembayaran, dan akses yang diberikan."
+        />
+        <AdminCard>
+          <AdminEmptyState
+            title="Akses tidak tersedia"
+            description="Hubungi pengelola untuk mendapatkan akses pesanan."
+          />
+        </AdminCard>
+      </AdminPage>
     )
   let data
   try {

@@ -71,7 +71,7 @@ export default function AdminPagination({
             <span
               className={cn(
                 adminSecondaryButtonClass,
-                'min-h-9 cursor-not-allowed bg-muted px-3 text-xs text-muted-foreground',
+                'cursor-not-allowed bg-muted px-2.5 text-xs text-muted-foreground',
               )}
               aria-hidden="true"
             >
@@ -96,7 +96,7 @@ export default function AdminPagination({
             <span
               className={cn(
                 adminSecondaryButtonClass,
-                'min-h-9 cursor-not-allowed bg-muted px-3 text-xs text-muted-foreground',
+                'cursor-not-allowed bg-muted px-2.5 text-xs text-muted-foreground',
               )}
               aria-hidden="true"
             >

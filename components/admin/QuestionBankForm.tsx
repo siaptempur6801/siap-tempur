@@ -377,7 +377,7 @@ export default function QuestionBankForm({
         ) : null}
       </div>
       {!editable ? (
-        <p className="rounded-lg bg-info-muted p-3 text-sm text-blue-900">
+        <p className="rounded-lg border border-info-border bg-info-muted p-3 text-sm text-info">
           Konten dikunci selama review dan setelah disetujui. Gunakan alur review atau kembalikan ke
           draf untuk melakukan perubahan.
         </p>
@@ -622,7 +622,7 @@ export default function QuestionBankForm({
             </div>
           </details>
         </fieldset>
-        <div className="sticky bottom-0 z-10 -mx-1 flex flex-col gap-3 rounded-lg border border-input bg-card p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-lg sm:flex-row sm:items-center sm:justify-between">
+        <div className="sticky bottom-0 z-10 -mx-1 flex flex-col gap-3 rounded-lg border border-border bg-card p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-lg sm:flex-row sm:items-center sm:justify-between">
           <span role="status" className="text-sm font-medium text-muted-foreground">
             {pending
               ? 'Menyimpan perubahan…'

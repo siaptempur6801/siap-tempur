@@ -115,7 +115,7 @@ export default async function ReviewBatchPanel({
   if (!canReview && !canPublish)
     return (
       <AdminCard className="border-warning-border bg-warning-muted p-5">
-        <h2 className="font-semibold text-amber-900">Akun belum dapat menjalankan review massal</h2>
+        <h2 className="font-semibold text-warning">Akun belum dapat menjalankan review massal</h2>
         <p className="mt-1 text-sm font-medium text-warning">
           Minta peran Reviewer Konten atau permission publish kepada administrator.
         </p>
@@ -128,7 +128,7 @@ export default async function ReviewBatchPanel({
   } catch {
     return (
       <AdminCard className="border-danger-border bg-danger-muted p-5">
-        <h2 className="font-semibold text-red-900">Review massal tidak dapat dimuat</h2>
+        <h2 className="font-semibold text-danger">Review massal tidak dapat dimuat</h2>
         <p className="mt-1 text-sm font-medium text-danger">
           Muat ulang halaman. Jika tetap gagal, pastikan akun memiliki permission review konten.
         </p>
@@ -139,7 +139,7 @@ export default async function ReviewBatchPanel({
   if (summary.total === 0)
     return (
       <AdminCard className="border-warning-border bg-warning-muted p-5">
-        <h2 className="font-semibold text-amber-900">Belum ada soal dalam batch</h2>
+        <h2 className="font-semibold text-warning">Belum ada soal dalam batch</h2>
         <p className="mt-1 text-sm font-medium text-warning">
           Batch {batch} belum berisi soal yang disiapkan untuk review massal.
         </p>
@@ -164,8 +164,8 @@ export default async function ReviewBatchPanel({
   const focus = nextStep(summary)
 
   return (
-    <AdminCard className={cn('overflow-hidden ring-4 ring-blue-50', className)}>
-      <div className="flex flex-col gap-3 border-b border-border bg-linear-to-r from-blue-50/80 to-white p-5 sm:flex-row sm:items-start sm:justify-between">
+    <AdminCard className={cn('overflow-hidden border-info-border', className)}>
+      <div className="flex flex-col gap-3 border-b border-border bg-info-muted/40 p-5 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <Sparkles className="text-info" size={18} />
@@ -314,7 +314,7 @@ export default async function ReviewBatchPanel({
 
           {canReview && !summary.activeStage && !summary.needsPrepare && !summary.isDone ? (
             <div className="rounded-lg border border-success-border bg-success-muted p-4">
-              <div className="flex items-center gap-2 text-sm font-semibold text-emerald-900">
+              <div className="flex items-center gap-2 text-sm font-semibold text-success">
                 <ClipboardCheck size={16} />
                 Tidak ada tahap review aktif
               </div>

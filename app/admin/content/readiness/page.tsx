@@ -3,9 +3,12 @@ import {
   AdminEmptyState,
   AdminPage,
   AdminPageHeader,
+  AdminRowActions,
+  AdminSectionHeading,
   AdminStatusBadge,
   AdminTh,
   adminSecondaryButtonClass,
+  adminTableActionClass,
   adminTableHeadClass,
 } from '@/components/admin/AdminUi'
 import { AdminDataTable } from '@/components/admin/data-display/AdminDataTable'
@@ -29,7 +32,17 @@ export default async function ContentReadinessPage() {
       ).includes(p),
     )
   )
-    return <AdminEmptyState title="Akses tidak tersedia" />
+    return (
+      <AdminPage>
+        <AdminPageHeader title="Kesiapan konten" />
+        <AdminCard>
+          <AdminEmptyState
+            title="Akses tidak tersedia"
+            description="Akun ini tidak memiliki permission kesiapan konten."
+          />
+        </AdminCard>
+      </AdminPage>
+    )
   const audit = await cpnsContentAudit()
   return (
     <AdminPage>
@@ -66,8 +79,10 @@ export default async function ContentReadinessPage() {
           </div>
         }
       />
-      <AdminCard>
-        <h2 className="p-5 font-bold">Assessment</h2>
+      <AdminCard className="overflow-hidden">
+        <div className="border-b border-border p-5">
+          <AdminSectionHeading title="Assessment" />
+        </div>
         <AdminDataTable className="w-full min-w-[650px] text-sm">
           <thead className={adminTableHeadClass}>
             <tr>
@@ -83,7 +98,7 @@ export default async function ContentReadinessPage() {
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y">
+          <tbody className="divide-y divide-border">
             {audit.assessments.map((a) => (
               <tr key={a.name}>
                 <td className="px-5 py-4 font-semibold">{a.name}</td>
@@ -100,12 +115,14 @@ export default async function ContentReadinessPage() {
                 </td>
                 <td className="px-5">
                   {actor.permissions.includes(PERMISSIONS.EXAM_MANAGE) ? (
-                    <Link
-                      className="text-xs font-medium text-info hover:underline"
-                      href={`/admin/assessments?${new URLSearchParams({ program: 'CPNS', track: 'SKD', search: a.name })}`}
-                    >
-                      Lihat Assessment
-                    </Link>
+                    <AdminRowActions>
+                      <Link
+                        className={adminTableActionClass}
+                        href={`/admin/assessments?${new URLSearchParams({ program: 'CPNS', track: 'SKD', search: a.name })}`}
+                      >
+                        Lihat Assessment
+                      </Link>
+                    </AdminRowActions>
                   ) : (
                     '—'
                   )}
@@ -114,21 +131,17 @@ export default async function ContentReadinessPage() {
             ))}
           </tbody>
         </AdminDataTable>
-        <p className="p-5 text-sm text-muted-foreground">
+        <p className="border-t border-border p-5 text-sm text-muted-foreground">
           READY menunjukkan manifest konten siap. Aktivasi assessment dan produk tetap memerlukan
           konfigurasi, Technical QA, dan uji peserta yang disetujui.
         </p>
       </AdminCard>
-      <AdminCard>
-        <div className="p-5">
-          <h2 className="font-bold">
-            Drill · {audit.readyNodes} / {audit.totalNodes} materi siap
-          </h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            {audit.totalNodes - audit.nodes.length} materi lainnya belum memiliki manifest kesiapan
-            dan belum dapat dinyatakan siap. Materi parsial tersedia sebagai konten terbatas.
-            Cakupan drill tetap HOLD sampai seluruh materi memenuhi gate.
-          </p>
+      <AdminCard className="overflow-hidden">
+        <div className="border-b border-border p-5">
+          <AdminSectionHeading
+            title={`Drill · ${audit.readyNodes} / ${audit.totalNodes} materi siap`}
+            description={`${audit.totalNodes - audit.nodes.length} materi lainnya belum memiliki manifest kesiapan dan belum dapat dinyatakan siap. Materi parsial tersedia sebagai konten terbatas. Cakupan drill tetap HOLD sampai seluruh materi memenuhi gate.`}
+          />
         </div>
         <AdminDataTable className="w-full min-w-[650px] text-sm">
           <thead className={adminTableHeadClass}>
@@ -138,7 +151,7 @@ export default async function ContentReadinessPage() {
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y">
+          <tbody className="divide-y divide-border">
             {audit.nodes.map((n) => (
               <tr key={n.node_code}>
                 <td className="px-5 py-4 font-semibold">{n.node_name}</td>
@@ -156,19 +169,23 @@ export default async function ContentReadinessPage() {
                 </td>
                 <td className="px-5">
                   {actor.permissions.includes(PERMISSIONS.CONTENT_REVIEW) ? (
-                    <Link
-                      className="text-xs font-medium text-info hover:underline"
-                      href="/admin/content/review?program=CPNS&track=SKD"
-                    >
-                      Buka Review
-                    </Link>
+                    <AdminRowActions>
+                      <Link
+                        className={adminTableActionClass}
+                        href="/admin/content/review?program=CPNS&track=SKD"
+                      >
+                        Buka Review
+                      </Link>
+                    </AdminRowActions>
                   ) : actor.permissions.includes(PERMISSIONS.QUESTION_MANAGE) ? (
-                    <Link
-                      className="text-xs font-medium text-info hover:underline"
-                      href="/admin/content/questions?program=CPNS&track=SKD"
-                    >
-                      Bank Soal
-                    </Link>
+                    <AdminRowActions>
+                      <Link
+                        className={adminTableActionClass}
+                        href="/admin/content/questions?program=CPNS&track=SKD"
+                      >
+                        Bank Soal
+                      </Link>
+                    </AdminRowActions>
                   ) : (
                     '—'
                   )}
@@ -177,7 +194,7 @@ export default async function ContentReadinessPage() {
             ))}
           </tbody>
         </AdminDataTable>
-        <p className="p-5 text-sm text-warning">
+        <p className="border-t border-border p-5 text-sm text-warning">
           Aset terblokir: aset belum tersedia untuk production. Perbaiki aset melalui alur review,
           kemudian verifikasi versi konten.
         </p>

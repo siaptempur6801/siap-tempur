@@ -268,7 +268,7 @@ export default async function UserDetailPage({
             </AdminCard>
           </section>
           <Link
-            className={adminSecondaryButtonClass}
+            className={`${adminSecondaryButtonClass} w-fit self-start`}
             href={`/admin/users/access?${new URLSearchParams({ user: userId, q: name, returnTo: self })}`}
           >
             Kelola token &amp; voucher

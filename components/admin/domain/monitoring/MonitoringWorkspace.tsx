@@ -46,10 +46,18 @@ export default async function MonitoringPage({
     (!canEvent && !canOrg && !canReport)
   ) {
     return (
-      <AdminEmptyState
-        title="Akses tidak tersedia"
-        description="Hubungi pengelola untuk akses monitoring distribusi."
-      />
+      <AdminPage>
+        <AdminPageHeader
+          title="Monitoring"
+          description="Ringkasan aktivitas dan pantau progres distribusi."
+        />
+        <AdminCard>
+          <AdminEmptyState
+            title="Akses tidak tersedia"
+            description="Hubungi pengelola untuk akses monitoring distribusi."
+          />
+        </AdminCard>
+      </AdminPage>
     )
   }
 

@@ -18,6 +18,7 @@ import {
   AdminSectionHeading,
   AdminStatusBadge,
   AdminTh,
+  adminDangerButtonClass,
   adminInputClass,
   adminPrimaryButtonClass,
   adminSecondaryButtonClass,
@@ -305,7 +306,14 @@ export default async function AdminOrganizationsPage({
                 : undefined,
           },
           ...(creatingOrg ? [{ label: 'Instansi baru' }] : []),
-          ...(detail ? [{ label: detail.organization.name }] : []),
+          ...(detail
+            ? [
+                {
+                  label: detail.organization.name,
+                  href: selectedBatch ? orgHref({ batch: undefined, tab: undefined }) : undefined,
+                },
+              ]
+            : []),
           ...(selectedBatch ? [{ label: selectedBatch.name }] : []),
         ]}
       />
@@ -407,7 +415,7 @@ export default async function AdminOrganizationsPage({
       )}
       {params.returnTo && (
         <Link
-          className={adminSecondaryButtonClass}
+          className={`${adminSecondaryButtonClass} w-fit self-start`}
           href={adminReturnUrl(params.returnTo, '/admin/assessments')}
         >
           Kembali ke Assessment
@@ -416,7 +424,7 @@ export default async function AdminOrganizationsPage({
       <AdminFeedbackBanner ok={params.ok} error={params.error} />
       {params.exam ? (
         <div
-          className="rounded-lg border border-info-border bg-info-muted px-4 py-3 text-sm font-medium text-blue-950"
+          className="rounded-lg border border-info-border bg-info-muted px-4 py-3 text-sm font-medium text-info"
           role="status"
         >
           {selectedAssessment ? (
@@ -515,7 +523,7 @@ export default async function AdminOrganizationsPage({
                         />
                       </td>
                       <td className="px-5 py-4">
-                        <AdminRowActions>
+                        <AdminRowActions align="right">
                           <Link
                             className={adminTableActionClass}
                             href={orgHref({ org: org.id, batch: undefined, new: undefined })}
@@ -588,7 +596,7 @@ export default async function AdminOrganizationsPage({
                       detail="Instansi hanya dapat dihapus setelah seluruh peserta dikeluarkan."
                       confirmLabel="Hapus instansi"
                       trigger={
-                        <button type="button" className={adminSecondaryButtonClass}>
+                        <button type="button" className={adminDangerButtonClass}>
                           Hapus instansi
                         </button>
                       }

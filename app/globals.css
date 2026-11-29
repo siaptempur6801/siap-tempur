@@ -1189,7 +1189,6 @@ input.admin-input[type='file'] {
   display: flex;
   min-height: 28px;
   align-items: center;
-  justify-content: flex-start;
   gap: 8px;
 }
 .admin-workspace :where(button, a, input, select, textarea, summary):focus-visible {

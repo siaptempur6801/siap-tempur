@@ -148,7 +148,7 @@ export default async function AdminResourceWorkspace({
         <AdminBreadcrumbs
           items={[
             { label: mode === 'questions' ? 'Content' : 'Commerce' },
-            { label: title, ...(mode === 'questions' ? {} : { href: closeHref }) },
+            { label: title, href: closeHref },
             {
               label: edited
                 ? s(edited.name || edited.question_code)

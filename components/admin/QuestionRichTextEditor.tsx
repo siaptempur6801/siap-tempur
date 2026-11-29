@@ -213,7 +213,7 @@ function MathInlineView({ node, updateAttributes, deleteNode, editor }: NodeView
       as="span"
       className={cn(
         'inline-block rounded px-0.5 align-middle',
-        editable && 'cursor-pointer hover:bg-info-muted hover:ring-2 hover:ring-blue-200',
+        editable && 'cursor-pointer hover:bg-info-muted hover:ring-2 hover:ring-info-border',
       )}
       title={editable ? 'Klik untuk mengubah rumus' : undefined}
       onClick={() => {
@@ -264,7 +264,7 @@ function MathBlockView({ node, updateAttributes, deleteNode, editor }: NodeViewP
       as="div"
       className={cn(
         'my-2 overflow-x-auto rounded',
-        editable && 'cursor-pointer hover:bg-info-muted hover:ring-2 hover:ring-blue-200',
+        editable && 'cursor-pointer hover:bg-info-muted hover:ring-2 hover:ring-info-border',
       )}
       title={editable ? 'Klik untuk mengubah rumus' : undefined}
       onClick={() => {

@@ -810,7 +810,7 @@ export default async function EventsRoute({
         track={track}
         resultCount={count || 0}
       />
-      <AdminCard>
+      <AdminCard className="overflow-hidden">
         {events.length ? (
           <AdminDataTable caption="Daftar event" className="w-full min-w-[800px] text-sm">
             <thead className={adminTableHeadClass}>
@@ -820,7 +820,7 @@ export default async function EventsRoute({
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y">
+            <tbody className="divide-y divide-border">
               {events.map((event) => {
                 const eventHref = href({ event: event.id, tab: 'overview' })
                 return (

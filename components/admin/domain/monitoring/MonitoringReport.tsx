@@ -43,11 +43,17 @@ export async function MonitoringReport({
   const report = data.report
   const c = data.context
   const crumbs = c.event
-    ? [{ label: 'Event', href: `/admin/events?event=${c.event.id}` }, { label: c.event.title }]
+    ? [
+        { label: 'Event', href: '/admin/events' },
+        { label: c.event.title, href: `/admin/events?event=${c.event.id}` },
+      ]
     : [
-        { label: 'Instansi', href: `/admin/organizations?org=${c.organization!.id}` },
-        { label: c.title },
-        { label: c.batch!.name },
+        { label: 'Instansi', href: '/admin/organizations' },
+        { label: c.title, href: `/admin/organizations?org=${c.organization!.id}` },
+        {
+          label: c.batch!.name,
+          href: `/admin/organizations?org=${c.organization!.id}&batch=${c.batch!.id}`,
+        },
         ...(c.assignment ? [{ label: c.assignment.exam_title || 'Assessment' }] : []),
       ]
   return (
@@ -114,7 +120,10 @@ export async function MonitoringReport({
           />
         )}
       </AdminCard>
-      <Link className={adminSecondaryButtonClass} href={`/admin/monitoring?${query}`}>
+      <Link
+        className={`${adminSecondaryButtonClass} w-fit self-start`}
+        href={`/admin/monitoring?${query}`}
+      >
         Lihat peserta di Monitoring
       </Link>
     </AdminPage>

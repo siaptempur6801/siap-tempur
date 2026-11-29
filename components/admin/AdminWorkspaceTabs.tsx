@@ -26,9 +26,6 @@ export default function AdminWorkspaceTabs({
     'batch',
     'assignment',
     'exam',
-    'q',
-    'status',
-    'page',
     'returnTo',
   ]) {
     const value = pathContext?.[key] ?? params.get(key)
